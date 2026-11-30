@@ -121,7 +121,7 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 			}
 		}
 	}
-	if o.Made && t.Name != EntryType && t.Name != ReminderType && t.Name != TaskType && t.Name != records.PersonType {
+	if o.Made && t.Name != EntryType && t.Name != ReminderType && t.Name != TaskType && t.Name != records.PersonType && t.Name != "email" && t.Name != "event" && t.Name != "interaction" {
 		out = strings.TrimSpace(out + " " + s.whenMade(t, rec, o.From))
 	}
 	// Zero-interaction persons on their own page need an "Added" label in the
