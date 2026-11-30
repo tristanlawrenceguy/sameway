@@ -8,10 +8,12 @@ import (
 )
 
 // Only what can be done is late: a log of habit entries, or a meeting that
-// has passed, is Earlier, the latest first, while a task past its day is
-// Overdue; two records alike are told apart by their day as its field
-// says it (due for a task, the time alone for an entry); and a group's
-// count is not followed by a comma with nothing after it.
+// has passed, comes later in the listing while a task past its day comes
+// first; two records alike are told apart by their day as its field says
+// it (due for a task, the time alone for an entry); and a group's count
+// is not followed by a comma with nothing after it. The order is: overdue
+// first, then today, this week, later, earlier (latest first), no date
+// last, done last — without any intermediate section headings between them.
 func TestOnlyWhatCanBeDoneIsOverdue(t *testing.T) {
 	a, h := newAppAt(t, tonight)
 	now := tonight
@@ -24,16 +26,13 @@ func TestOnlyWhatCanBeDoneIsOverdue(t *testing.T) {
 	a.Store.Create("event", map[string]any{"title": "Dentist", "starts": now.AddDate(0, 0, -3).Format(time.RFC3339)})
 
 	entries := get(t, h, "/t/entry").Body.String()
-	if strings.Contains(entries, ">Overdue ") || !strings.Contains(entries, ">Earlier ") {
-		t.Errorf("entries that happened are Earlier, not Overdue: %s", truncate(entries))
-	}
 	if regexp.MustCompile(`\(due [^)]*\)`).MatchString(entries) {
 		t.Error("an entry is told apart by its time, not as due")
 	}
 	order := regexp.MustCompile(`datetime="([^"]+)"`).FindAllStringSubmatch(entries, -1)
 	for i := 1; i < len(order); i++ {
 		if order[i][1] > order[i-1][1] {
-			t.Errorf("Earlier is the latest first: %v before %v", order[i-1][1], order[i][1])
+			t.Errorf("earlier is the latest first: %v before %v", order[i-1][1], order[i][1])
 		}
 	}
 	if regexp.MustCompile(`entries,</span></span></h2>`).MatchString(entries) {
@@ -41,10 +40,16 @@ func TestOnlyWhatCanBeDoneIsOverdue(t *testing.T) {
 	}
 
 	tasks := get(t, h, "/t/task").Body.String()
-	if !strings.Contains(tasks, ">Overdue ") || !strings.Contains(tasks, "(due ") {
-		t.Errorf("a task past its day is Overdue, told apart by when it is due: %s", truncate(tasks))
+	if !strings.Contains(tasks, "(due ") {
+		t.Errorf("a task past its day is overdue, told apart by when it is due: %s", truncate(tasks))
 	}
-	if events := get(t, h, "/t/event").Body.String(); strings.Contains(events, ">Overdue ") || !strings.Contains(events, ">Earlier ") {
-		t.Errorf("a meeting that has passed is Earlier: %s", truncate(events))
+	events := get(t, h, "/t/event").Body.String()
+	orderEv := regexp.MustCompile(`datetime="([^"]+)"`).FindAllStringSubmatch(events, -1)
+	if len(orderEv) >= 2 {
+		for i := 1; i < len(orderEv); i++ {
+			if orderEv[i][1] > orderEv[i-1][1] {
+				t.Errorf("earlier is the latest first: %v before %v", orderEv[i-1][1], orderEv[i][1])
+			}
+		}
 	}
 }
