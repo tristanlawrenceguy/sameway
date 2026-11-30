@@ -28,9 +28,11 @@ type meetingItem struct {
 var heardAt = map[string]any{"type": "string", "description": "Where in the recording it was said, as the transcript's [m:ss] or [h:mm:ss] gives it, such as 12:03. Leave out when it was not."}
 
 var meetingOps = []Op{{Title: "Write up a meeting",
-	Words: []string{"meeting", "transcript", "recording", "minutes", "write up", "write-up"},
 	Doing: saying("Writing up the meeting"),
 	Run: func(s *Service, a toolArgs, call llm.ToolCall) toolResult {
+		if strings.TrimSpace(a.Summary) == "" {
+			return fail("give the summary, and the decisions and tasks: you write them, from the recording's transcript (get_record on the file) or the notes")
+		}
 		return s.writeUpMeeting(a.Event, a.Recording, a.Summary, a.Decisions, a.Tasks)
 	},
 	Tool: llm.Tool{Name: "write_up_meeting",
@@ -47,7 +49,7 @@ var meetingOps = []Op{{Title: "Write up a meeting",
 				"due":   map[string]any{"type": "string", "description": "When it is due, when one was said, as a date."},
 				"for":   map[string]any{"type": "string", "description": "The person id it is for, when it was said who; find_records on person."},
 			}, "title")},
-		}, "summary")}, Offered: has(records.EventType)}}
+		}, "summary")}, Offered: has(records.EventType), With: records.EventType}}
 
 func (s *Service) writeUpMeeting(eventID, fileID, summary string, decisions, tasks []meetingItem) toolResult {
 	if eventID == "" && fileID == "" {
@@ -113,11 +115,10 @@ func (s *Service) writeUpMeeting(eventID, fileID, summary string, decisions, tas
 		if note := said(t.At); note != "" {
 			f["notes"] = "Came up" + note + "."
 		}
-		if t.Due != "" {
-			f["due"] = t.Due
-		}
-		if t.For != "" {
-			f["for"] = t.For
+		for k, v := range map[string]string{"due": t.Due, "for": t.For} {
+			if v != "" {
+				f[k] = v
+			}
 		}
 		rec, _, err := records.Write(s.Store, "created", "task", "", f)
 		if err != nil {

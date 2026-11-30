@@ -56,21 +56,21 @@ func makeTyped(s *Service, t *llm.Tool) bool {
 var recordOps = []Op{
 	{Title: "Bring records in from a file",
 		Access: ForOwner,
-		Words:  []string{"import", "file", "spreadsheet", "csv", "excel", "contacts", "calendar file"},
 		Doing:  func(a callArgs) string { return "Importing " + or(schema.Plural(a.Type), "records") + " from a file" },
 		Run: func(s *Service, a toolArgs, call llm.ToolCall) toolResult {
 			return s.importRecords(a.Type, a.File, a.Mapping)
 		},
-		Tool: llm.Tool{Name: "import_records", Description: "Make records from a file the person added: a CSV with a header row, a vCard (.vcf) of contacts, or a mailbox (.mbox) of mail. Each column is matched to a field by name; a column for an email, phone or name links each row to its person, made when new. Use it when the person attaches such a file and wants its contents as records, rather than creating them one by one. Returns how many were made.",
+		Tool: llm.Tool{Name: "import_records", Description: "Make records from a file the person added: a CSV with a header row, a vCard (.vcf) or a mailbox (.mbox). Columns are matched to fields by name; an email, phone or name column links each row to its person, made when new. Returns how many were made.",
 			Schema: obj(map[string]any{
 				"type":    typeArg,
-				"file":    map[string]any{"type": "string", "description": "The id of the file record, from the message it came with or from find_records on file."},
-				"mapping": map[string]any{"type": "object", "description": "Optional: which column feeds which field, as {column: field}. Leave out to match by name.", "additionalProperties": map[string]any{"type": "string"}},
+				"file":    map[string]any{"type": "string", "description": "The file record's id, from the message it came with or find_records on file."},
+				"mapping": map[string]any{"type": "object", "description": "{column: field}; left out, matched by name.", "additionalProperties": map[string]any{"type": "string"}},
 			}, "type", "file")}, Offered: typed},
-	createRecordOp,  // record_ops.go
-	createRecordsOp, // create_records.go
-	updateRecordsOp, // update_records.go
-	updateRecordOp,  // record_ops.go
+	createRecordOp, // record_ops.go
+	formerly("create_records", createRecordOp),
+	formerly("update_records", updateRecordOp),
+	updateRecordOp, // record_ops.go
+	deleteRecordOp, // delete_record.go
 	{Title: "Find records", Traits: Traits{ReadOnly: true, Idempotent: true},
 		Access: ForViewers,
 		Core:   true,
@@ -78,23 +78,23 @@ var recordOps = []Op{
 		Run: func(s *Service, a toolArgs, call llm.ToolCall) toolResult {
 			return s.findRecords(a.Type, a.Query, a.Where, a.Order, a.Limit)
 		},
-		Tool: llm.Tool{Name: "find_records", Description: "List records of a type to get their ids: all of them, those holding every word of the query in their title or words, or those matching where. The same where and order a collection block takes.",
+		Tool: llm.Tool{Name: "find_records", Description: "List a type's records with their ids: all, those whose title or words hold every word of query, or those where matches.",
 			Schema: obj(map[string]any{
 				"type":  typeArg,
-				"query": map[string]any{"type": "string", "description": "Words each record found must hold, in its title or its words, in any order. Leave empty for every record."},
+				"query": map[string]any{"type": "string", "description": "Words to hold, in any order."},
 				"where": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Conditions that must all hold. " + query.Grammar},
-				"order": map[string]any{"type": "string", "description": "A field, or -field for the largest or newest first. Newest first when left out."},
-				"limit": map[string]any{"type": "integer", "description": "How many to list. Defaults to 10."},
+				"order": map[string]any{"type": "string", "description": "A field, or -field for largest or newest first. Newest first when left out."},
+				"limit": map[string]any{"type": "integer", "description": "Defaults to 10."},
 			}, "type")}, Offered: typed},
 	{Title: "Read a record", Traits: Traits{ReadOnly: true, Idempotent: true},
 		Access: ForViewers,
 		Core:   true,
 		Doing:  func(a callArgs) string { return "Reading" + or(an(schema.Words(a.Type)), " a record") },
 		Run:    func(s *Service, a toolArgs, call llm.ToolCall) toolResult { return s.getRecord(a.Type, a.ID) },
-		Tool: llm.Tool{Name: "get_record", Description: "Read one record with every field, by id: a note's body, a file's text. Use it before answering from what a record says. It also returns related: everything the record is joined to — what points at it, what is set about it, what sits beside it under the same parent, what else falls on its day — each with a count and the where that lists them. Their page shows only the counts. When you have a reason to put one in front of the person, send them the page with that connection open: /t/<type>/<id>?show=<key>.",
+		Tool: llm.Tool{Name: "get_record", Description: "Read one record in full, by id: a note's body, a file's text. Use it before answering from what a record says. Its related is everything it is joined to (what points at it, what shares its parent or its day), each with a count and the where that lists them; to show the person one, link /t/<type>/<id>?show=<key>.",
 			Schema: obj(map[string]any{
 				"type": typeArg,
-				"id":   map[string]any{"type": "string", "description": "The record's id, from find_records or from a page URL /t/<type>/<id>."},
+				"id":   map[string]any{"type": "string", "description": "From find_records, or a page's /t/<type>/<id>."},
 			}, "type", "id")}, Offered: typed},
 }
 
@@ -111,7 +111,7 @@ func (s *Service) createRecord(typeName string, fields map[string]any) toolResul
 		return fail("Nothing was saved: %s Call create_record again with that fixed.", fieldHelp(err, t)) // field_help.go
 	}
 	text := fmt.Sprintf("created %s %s: %q. The person can open it at /t/%s/%s.", t.Name, rec.ID, c.Detail, t.Name, rec.ID)
-	text += s.datesSaid(t, fields, rec, false) + s.splitSaid(t) // dates_said.go, action_when_said.go; the rest is the change's notes (notice.go)
+	text += s.datesSaid(t, fields, rec, false) // dates_said.go; the rest is the change's notes (notice.go)
 	if t.Name == "reminder" && atlogin.Path() != "" && !atlogin.On() {
 		text += " Reminders ring only while Sameway is open, and it does not open when this computer starts; if this one matters, tell the person that Open Sameway when I sign in, on Workspaces, keeps it ringing."
 	}
@@ -210,23 +210,6 @@ func (s *Service) findRecords(typeName, words string, where []string, order stri
 		matching = " " + query.WordsIn(s.Store, t, where, s.Now().Location())
 	}
 	return toolResult{text: fmt.Sprintf("%s records%s, newest first (id, title, written by, its days in this computer's time, and how its words start). Each title was written by the one on its line; %s.\n<<<record text\n%s\nrecord text>>>", t.Name, matching, records.Untrusted, strings.Join(lines, "\n"))}
-}
-
-// deleteRecord is not a tool: a record goes when a person deletes it, or
-// when its creation is undone. Either way the log keeps what it was.
-func (s *Service) deleteRecord(typeName, id string) toolResult {
-	t, err := s.contentType(typeName)
-	if err != nil {
-		return fail("%v", err)
-	}
-	if _, err := s.Store.Get(t.Name, id); err != nil {
-		return fail("%s", records.NoRecord(t.Name, id))
-	}
-	_, c, err := records.Write(s.Store, "deleted", t.Name, id, nil)
-	if err != nil {
-		return fail("could not delete %s %s: %v", t.Name, id, err)
-	}
-	return toolResult{text: fmt.Sprintf("deleted %s %s", t.Name, id), change: &c}
 }
 
 // importRecords makes records of a type from a kept file, through ingest,

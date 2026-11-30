@@ -132,6 +132,9 @@ var proposable = map[string]bool{
 	// accept_action is what a person's Yes does to a command action: it is
 	// accepted for good, then run.
 	"accept_action": true,
+	// run_held is Run it on an action held for a part read unsure
+	// (automate/unclear.go).
+	"run_held": true,
 	// What cannot be taken back is asked first, by the code: see consent.go.
 	"run_action": true, "set_setting": true, "let_in": true, "change_field": true,
 	// create_record is what an action suggests (automate/suggest.go), in
@@ -140,13 +143,18 @@ var proposable = map[string]bool{
 	// update_record is what one suggests for a record already kept: a new
 	// price for a subscription (automate/suggest_same.go).
 	"update_record": true,
+	// delete_record is what the assistant asks before deleting what the
+	// person did not ask it to (delete_record.go).
+	"delete_record": true,
 	// What goes to or from someone else's Sameway is asked first (ask_someone.go, enquiry.go).
 	"ask_someone": true, "let_ask": true, "answer_enquiry": true, "ask_page": true,
 	// An email speaks for the owner and cannot be unsent (send_email.go).
 	"send_email": true,
 	// A link to pay the owner is made with their yes (payments.go).
 	"payment_link": true,
-	// An answer to a request with the owner's own words, sent where it was asked (route_requests.go).
+	// A phone call speaks for the owner and cannot be taken back (phone_ask.go).
+	"phone_to_ask": true,
+	// An answer to a request with the owner's own words, sent where it was asked (answer_request.go).
 	"answer_request": true,
 }
 

@@ -92,6 +92,10 @@ type Service struct {
 	// StripeKey is the owner's Stripe key, "" for none; set by the server.
 	// See payments.go.
 	StripeKey func() string
+	// Phones says whether Twilio is connected, and Phone rings a number to
+	// ask one question; both set by the server. See phone_ask.go.
+	Phones func() bool
+	Phone  func(number, who, question string) error
 	// Doors says each way in the server keeps and whether it is open, one
 	// line each, for ways_in; set by the server.
 	Doors func() []string
@@ -211,7 +215,7 @@ func (s *Service) sendTurn(ctx context.Context, canvas, text, fileID string, on 
 			return s.broke(ctx, err, said, changes, tools, end) // ending.go
 		}
 		if len(resp.ToolCalls) == 0 {
-			reply, again := s.ending(ctx, strings.TrimSpace(resp.Text), said, changes, &end, on) // ending.go
+			reply, again := s.ending(ctx, strings.TrimSpace(resp.Text), said, changes, tools, &end, on) // ending.go
 			if again != nil {
 				req.Messages = append(req.Messages, again...)
 				continue

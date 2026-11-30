@@ -21,9 +21,8 @@ import (
 // something to happen, such as the owner answering a request, this is how
 // anyone who asked hears back without Sameway of their own.
 
-var sendEmailOp = Op{Title: "Send an email",
+var sendEmailOp = Op{Title: "Send an email or a calendar invitation, asked first",
 	Access: ForOwner, Traits: Traits{OpenWorld: true},
-	Words: []string{"email", "mail", "write to", "let them know", "tell them", "reply", "invite", "invitation"},
 	Doing: saying("Writing an email"),
 	Asks: func(s *Service, _ toolArgs, call llm.ToolCall) (toolResult, bool) {
 		e, err := s.emailOf(call.Args)
@@ -41,6 +40,9 @@ var sendEmailOp = Op{Title: "Send an email",
 		if e.Pay != nil { // the amount on the button, as payment_link's
 			detail += "\n\n" + fmt.Sprintf("With a link to pay %s for %q: each gets their own, which takes one payment into your Stripe account. Check the amount: it is what they would pay.", Money(e.Pay.Amount, e.Pay.Currency), e.Pay.What)
 			yes = "Send it, asking " + Money(e.Pay.Amount, e.Pay.Currency)
+			if len(e.people) > 1 {
+				yes += " each"
+			}
 		}
 		for _, c := range e.Choices {
 			detail += fmt.Sprintf("\n\nWith a link, %s: pressing it would %s.", c.Label, c.what)
@@ -187,10 +189,7 @@ func (s *Service) emailOf(raw json.RawMessage) (emailArgs, error) {
 		if err != nil {
 			return e, fmt.Errorf("thread names no email here: give an email's id")
 		}
-		e.root, _ = rec.Fields["thread"].(string)
-		if e.root == "" {
-			e.root = rec.ID
-		}
+		e.root = rootOf(rec)
 		mails := s.thread(e.root) // email_conversation.go
 		e.refs = threadRefs(mails)
 		if e.Subject == "" {

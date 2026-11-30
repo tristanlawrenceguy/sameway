@@ -2,13 +2,12 @@ package chat
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
 	"strings"
 
+	"github.com/tristanlawrenceguy/sameway/internal/automate"
 	"github.com/tristanlawrenceguy/sameway/internal/llm"
 	"github.com/tristanlawrenceguy/sameway/internal/records"
-	"github.com/tristanlawrenceguy/sameway/internal/trim"
 )
 
 // What the assistant does is either reversible, and then it just does it
@@ -53,17 +52,9 @@ var outward = map[string]func(now, next string, s *Service) question{
 			fmt.Sprintf("Anyone with the link could read every %s, as it is and as it changes, from anywhere, with no login, and so could AI services, over MCP, the same way (now public: %s). Nothing else in the workspace is. You can unpublish at any time, at once.", next, orNone(now)),
 			"Yes, publish them", "No, keep them private"}
 	},
-	AlwaysSetting: func(now, next string, _ *Service) question { // standing_yes.go
-		if next == "" {
-			return question{"Ask you about every request again?", "Requests your standing yes (" + orNone(now) + ") covered would wait for your answer again.", "Yes, ask me", "No, keep it"}
-		}
-		return question{"Answer requests yes for you when this covers them?",
-			fmt.Sprintf("Your words: %q. A request to make something that they plainly cover would be answered yes as it comes, as you would, and you would be told; anything else, a change to what is already here too, would wait for you as now. Whether it is covered is judged from what Sameway knows of the request (its kind, its times, whether you are free, who asks as your records have them), never from what the asker wrote. Now: %s.", next, orNone(now)),
-			"Yes, answer for me", "No, keep asking me"}
-	},
 	"payments.max": func(now, next string, _ *Service) question { // payments.go
 		return question{"Let one link to pay ask for up to " + next + "?",
-			"A link the assistant makes could ask for as much as " + next + " in its currency (now: " + orNone(now) + ", or 500 unset). Each link still waits for your press.",
+			"A link the assistant makes could ask for as much as " + next + " (now: " + orNone(now) + ", or 500 in any currency unset). A number alone is in any currency. Each link still waits for your press.",
 			"Yes, up to " + next, "No, keep it"}
 	},
 	"tailnet.peers": func(now, next string, _ *Service) question {
@@ -169,48 +160,17 @@ func (s *Service) askSetting(a toolArgs, _ llm.ToolCall) (toolResult, bool) {
 	return s.ask(q, map[string]any{"tool": "set_setting", "key": key, "value": value}), true
 }
 
-// askAction is run_action's question, for an action that reaches outside.
+// askAction is run_action's question, for an action that reaches
+// outside. One inside the workspace is undone like any change; one with
+// nowhere to send, or a command that would be refused or has not been
+// accepted and so asks on its own card, is left to Run, which says so.
 func (s *Service) askAction(a toolArgs, _ llm.ToolCall) (toolResult, bool) {
-	id := a.ID
-	rec, err := s.Store.Get(records.ActionType, id)
-	if err != nil {
-		return toolResult{}, false // Run says there is no such action
+	rec, err := s.Store.Get(records.ActionType, a.ID)
+	if err != nil || automate.Shown(rec) == "" || rec.Fields["kind"] == "command" && !s.Automate.Runs(rec) {
+		return toolResult{}, false
 	}
-	title, _ := rec.Fields["title"].(string)
-	press := "The assistant wants to press your " + quoted(title) + " button now."
-	var q question
-	switch kind, _ := rec.Fields["kind"].(string); kind {
-	case "arrangement", "message", "classify", "suggest":
-		return toolResult{}, false // inside the workspace, and undone like any change
-	case "command":
-		line, _ := rec.Fields["command"].(string)
-		// A command that would be refused, or that has not been
-		// accepted and so asks on its own card, is left to Run.
-		if !s.Automate.Runs(rec) {
-			return toolResult{}, false
-		}
-		q = question{"Run a program on this computer?",
-			press + " It runs " + strings.TrimSpace(line) + " as you, with access to your files. What it does can't be undone from Sameway.",
-			"Run it", "Don't run it"}
-	case "mqtt":
-		topic, _ := rec.Fields["topic"].(string)
-		payload, _ := rec.Fields["payload"].(string)
-		q = question{"Send a signal to one of your devices?",
-			fmt.Sprintf("%s It tells %s: %q. The device may act on it straight away.", press, topic, trim.Clip(payload, 120)),
-			"Send it", "Don't send"}
-	default:
-		url, _ := rec.Fields["url"].(string)
-		method, _ := rec.Fields["method"].(string)
-		body, _ := rec.Fields["body"].(string)
-		what := "It contacts " + url + "."
-		if body != "" && method != http.MethodGet {
-			what = fmt.Sprintf("It sends this to %s: %q.", url, trim.Clip(body, 160))
-		}
-		q = question{"Send something from Sameway to " + host(url) + "?",
-			press + " " + what + " Once sent, it can't be unsent.",
-			"Send it", "Don't send"}
-	}
-	return s.ask(q, map[string]any{"tool": "run_action", "id": id}), true
+	q := automate.Asks(rec, false)
+	return s.ask(question{q.Ask, q.Detail, q.Yes, q.No}, map[string]any{"tool": "run_action", "id": a.ID, "shown": automate.Shown(rec)}), true
 }
 
 // ask records the question, in the code's words, with the call a Yes runs.
@@ -263,6 +223,3 @@ func privateAddr(addr string) bool {
 func (s *Service) runAgreed(call llm.ToolCall) toolResult {
 	return s.runOp(call, true)
 }
-
-// quoted is a name as a person reads it quoted.
-func quoted(s string) string { return "“" + s + "”" }

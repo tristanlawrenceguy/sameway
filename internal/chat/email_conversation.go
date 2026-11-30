@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
@@ -73,10 +74,7 @@ func (s *Service) Conversation(refs []string) string {
 		for _, e := range emails {
 			id, _ := e.Fields["message_id"].(string)
 			if mine, _ := e.Fields["from_me"].(bool); mine && id != "" && strings.Trim(id, "<>") == r {
-				if root, _ := e.Fields["thread"].(string); root != "" {
-					return root
-				}
-				return e.ID
+				return rootOf(e)
 			}
 		}
 	}
@@ -118,6 +116,14 @@ func (s *Service) Answers(messageID string, refs []string, from string, verified
 		return ""
 	}
 	return s.ThreadOf(messageID) // invited.go
+}
+
+// rootOf is the thread an email is in: its first email's id.
+func rootOf(e *store.Record) string {
+	if root, _ := e.Fields["thread"].(string); root != "" {
+		return root
+	}
+	return e.ID
 }
 
 // thread is a conversation's emails, oldest first.
@@ -213,10 +219,11 @@ func (s *Service) tellByMail(p *store.Record, v records.Visitor, yes bool) {
 	}
 	root := strings.TrimPrefix(v.Login, "mail:")
 	mails := s.thread(root)
+	what, _ := p.Fields["asked"].(string)
 	if len(mails) == 0 {
+		s.notTold(v.Name, what, errors.New("their email is not here any more"))
 		return
 	}
-	what, _ := p.Fields["asked"].(string)
 	owner := s.Owner.Name
 	if owner == "" {
 		owner = "They"
@@ -238,8 +245,25 @@ func (s *Service) tellByMail(p *store.Record, v records.Visitor, yes bool) {
 			}
 		}
 	}
-	if words, _ := p.Fields["answer"].(string); words != "" { // route_requests.go: the owner's own
+	if words, _ := p.Fields["answer"].(string); words != "" { // answer_request.go: the owner's own
 		m.Text += "\n\n" + words
 	}
-	s.sent(m, root)
+	if err := s.sent(m, root); err != nil {
+		s.notTold(v.Name, what, err)
+	}
+}
+
+// notTold tells the owner an answer did not reach whoever asked by email,
+// so they do not believe it did: they write to them themselves.
+func (s *Service) notTold(who, what string, err error) {
+	said := fmt.Sprintf("Your answer to %s's request to %s was not emailed to them (%v): they do not know yet, so write to them yourself.", who, what, err)
+	s.tell("Answer not sent", said, "/today")
+}
+
+// tell says something to the owner in their chat and as a notification.
+func (s *Service) tell(title, said, link string) {
+	s.Say(said)
+	if s.Automate != nil && s.Automate.Tell != nil {
+		s.Automate.Tell(title, said, link)
+	}
 }

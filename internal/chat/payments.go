@@ -29,7 +29,6 @@ const PaymentType = "payment"
 
 var paymentLinkOp = Op{Title: "Make a link to pay you",
 	Access: ForOwner, Traits: Traits{OpenWorld: true},
-	Words: []string{"pay", "payment", "invoice", "bill", "charge", "deposit", "stripe"},
 	Doing: saying("Making a link to pay you"),
 	Asks: func(s *Service, _ toolArgs, call llm.ToolCall) (toolResult, bool) {
 		p, err := s.paymentOf(call.Args)
@@ -46,7 +45,7 @@ var paymentLinkOp = Op{Title: "Make a link to pay you",
 		return s.hasTypes(PaymentType)
 	},
 	Tool: llm.Tool{Name: "payment_link",
-		Description: "A link to pay the person through their own Stripe account, for a quote, a deposit or a bill: what for, the amount and currency. To ask someone by email, use send_email's pay instead: it makes their link and sends it in one yes. This makes a link alone, put to them first, for a message elsewhere. Paid is marked as Stripe says, so an action can follow it (payment, paid=true).",
+		Description: "A link to pay the person through their own Stripe account: what for, the amount and currency. It is put to them first. To ask someone by email, send_email's pay makes and sends it in one yes. Stripe marks it paid, so an action can follow (payment, paid=true).",
 		Schema: obj(map[string]any{
 			"what":     map[string]any{"type": "string"},
 			"amount":   map[string]any{"type": "number", "description": "In whole units: 60 or 60.50."},
@@ -69,13 +68,16 @@ func (s *Service) paymentOf(raw json.RawMessage) (paymentArgs, error) {
 	// Rounded as Stripe takes it, so the question says what is paid.
 	scale := math.Pow10(stripe.Decimals(p.Currency))
 	p.Amount = math.Round(p.Amount*scale) / scale
+	most, hasMax := s.paymentsMax(p.Currency)
 	switch {
 	case p.What == "" || p.Amount <= 0:
 		return p, fmt.Errorf("say what it is for and how much")
 	case len(p.Currency) != 3:
 		return p, fmt.Errorf("say the currency as three letters, such as gbp")
-	case p.Amount > s.paymentsMax():
-		return p, fmt.Errorf("%s is above the most one link may ask for (%s, set_setting payments.max); nothing was put to the person", Money(p.Amount, p.Currency), fmt.Sprint(s.paymentsMax()))
+	case !hasMax:
+		return p, fmt.Errorf("payments.max sets no most for %s (it is %q); nothing was put to the person, who can set one for it", strings.ToUpper(p.Currency), s.setting("payments.max"))
+	case p.Amount > most:
+		return p, fmt.Errorf("%s is above the most one link may ask for (%s, set_setting payments.max); nothing was put to the person", Money(p.Amount, p.Currency), Money(most, p.Currency))
 	case s.StripeKey != nil && s.StripeKey() == "":
 		return p, fmt.Errorf("no Stripe account is connected: the person connects theirs on Payments")
 	}
@@ -95,7 +97,7 @@ func (s *Service) paymentLink(raw json.RawMessage) toolResult {
 		return fail("%v", err)
 	}
 	link, _ := rec.Fields["link"].(string)
-	return toolResult{text: fmt.Sprintf("Made: %s for %q, paid at %s (payment %s).", Money(p.Amount, p.Currency), p.What, link, rec.ID),
+	return toolResult{text: fmt.Sprintf("Made a link to pay %s for %q, not paid yet: %s (payment %s).", Money(p.Amount, p.Currency), p.What, link, rec.ID),
 		change: &records.Change{Action: "created", Component: PaymentType, ID: rec.ID, Detail: p.What}}
 }
 
@@ -115,13 +117,31 @@ func (s *Service) makePayment(p paymentArgs, of string) (*store.Record, error) {
 	return s.put(records.Op{Type: PaymentType, After: fields})
 }
 
-// paymentsMax is the most one link may ask for, in whole units: what the
-// owner set, or 500, so a slip of a zero is refused, not asked.
-func (s *Service) paymentsMax() float64 {
-	if n, err := strconv.ParseFloat(strings.TrimSpace(s.setting("payments.max")), 64); err == nil && n > 0 {
-		return n
+// paymentsMax is the most one link may ask for in a currency, in whole
+// units, so a slip of a zero is refused, not asked: what the owner set for
+// that currency, or for any (a number alone), or 500 when they set none.
+// It is false when they named currencies and not this one.
+func (s *Service) paymentsMax(currency string) (float64, bool) {
+	set := strings.TrimSpace(s.setting("payments.max"))
+	if set == "" {
+		return 500, true
 	}
-	return 500
+	most, any := 0.0, false
+	for _, part := range strings.Split(set, ",") {
+		f := strings.Fields(part)
+		if len(f) == 0 {
+			continue
+		}
+		n, err := strconv.ParseFloat(f[0], 64)
+		switch {
+		case err != nil || n <= 0:
+		case len(f) == 1:
+			most, any = n, true
+		case strings.EqualFold(f[1], currency):
+			return n, true
+		}
+	}
+	return most, any
 }
 
 func (s *Service) stripe() stripe.Account {
@@ -138,43 +158,9 @@ func Money(amount float64, currency string) string {
 	return fmt.Sprintf("%.*f %s", stripe.Decimals(currency), amount, strings.ToUpper(currency))
 }
 
-// FollowPayments marks each payment Stripe says is paid, and tells the
-// owner. It is a background job's work.
-func (s *Service) FollowPayments(ctx context.Context) error {
-	if !s.hasTypes(PaymentType) || s.StripeKey == nil || s.StripeKey() == "" {
-		return nil
-	}
-	recs, err := s.Store.List(PaymentType, store.ListOptions{})
-	if err != nil {
-		return err
-	}
-	for _, r := range recs {
-		id, _ := r.Fields["stripe"].(string)
-		if paid, _ := r.Fields["paid"].(bool); paid || id == "" || s.Now().Sub(r.CreatedAt) > 90*24*time.Hour {
-			continue
-		}
-		amount, _ := r.Fields["amount"].(float64)
-		if yes, err := s.stripe().Paid(ctx, id, amount, fmt.Sprint(r.Fields["currency"])); err != nil || !yes {
-			continue
-		}
-		done, err := s.Apply(records.Op{Type: PaymentType, ID: r.ID, After: map[string]any{"paid": true}})
-		if err != nil {
-			continue
-		}
-		what, _ := r.Fields["what"].(string)
-		said := fmt.Sprintf("Paid: %s for %q.", Money(amount, fmt.Sprint(r.Fields["currency"])), what)
-		records.Record(s.Store, "system", records.Change{Action: "paid", Component: PaymentType, ID: r.ID, Detail: what, Ops: done})
-		s.Say(said)
-		if s.Automate != nil && s.Automate.Tell != nil {
-			s.Automate.Tell("You were paid", said, "/t/"+PaymentType+"/"+r.ID)
-		}
-	}
-	return nil
-}
-
 // stripeLink finds addresses to pay at, as Stripe gives them, in any
 // case, as a mail client opens them.
-var stripeLink = regexp.MustCompile(`(?i)https?://(?:buy|checkout)\.stripe\.com/[^\s<>()"']+`)
+var stripeLink = regexp.MustCompile(`(?i)https?://(?:buy|checkout|invoice|pay)\.stripe\.com/[^\s<>()"']+`)
 
 // paymentsIn says, from the payments kept here, what each link to pay in
 // some words asks for, so the owner reads the amount Stripe will take and

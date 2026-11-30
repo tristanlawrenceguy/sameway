@@ -18,8 +18,10 @@ type Op struct {
 	Title    string // what it does, as a person reads it: "Make a record"
 	Traits
 	Access Access
-	Core   bool     // given to a small model here every turn (toolset.go)
-	Words  []string // words in a message that bring it to a small model here
+	Core   bool // given to a small model here every turn (toolset.go)
+	// With is the content type it works on: it is given, unasked, once
+	// the workspace has a record of that type (toolset.go).
+	With string
 	// Doing says a call in a few words a person watches go by while it
 	// runs, from what the call makes and of what (doing.go).
 	Doing func(a callArgs) string
@@ -69,7 +71,7 @@ var opIndex = map[string]int{}
 
 func init() {
 	for _, list := range [][]Op{blockOps, {undoOp, searchOp, actionOp, updateOp, arrangementOp, settingOp},
-		recordOps, {keepOneOp}, meetingOps, organiseOps, suggestOps, recordingOps, canvasOps, shapeOps, lookOps, accessOps, enquiryOps, {askPageOp, sendEmailOp, freeTimesOp, historyOp, waysInOp, answerRequestOp, paymentLinkOp}, homeOps, {deviceOp, acceptOp, waitingOp}} {
+		recordOps, {keepOneOp}, meetingOps, organiseOps, suggestOps, recordingOps, canvasOps, shapeOps, lookOps, accessOps, enquiryOps, {askPageOp, sendEmailOp, freeTimesOp, historyOp, waysInOp, answerRequestOp, paymentLinkOp, phoneAskOp}, homeOps, {deviceOp, acceptOp, runHeldOp, waitingOp}} {
 		registry = append(registry, list...)
 	}
 	for i, o := range registry {

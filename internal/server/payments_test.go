@@ -8,8 +8,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/chat"
+	"github.com/tristanlawrenceguy/sameway/internal/records"
 	"github.com/tristanlawrenceguy/sameway/internal/server"
 	"github.com/tristanlawrenceguy/sameway/internal/store"
 )
@@ -109,9 +111,9 @@ func TestALinkToPayTheOwner(t *testing.T) {
 	if text, isErr := a.Chat.Call("send_email", json.RawMessage(`{"to":"pat@example.com","subject":"Bill","text":"Pay here: https://buy.stripe.com/someone_elses"}`)); !isErr || !strings.Contains(text, "not made here") {
 		t.Errorf("and one with a link made elsewhere is refused: %s", text)
 	}
-	for _, forged := range []string{`"subject":"Pay at https://buy.stripe.com/someone_elses","text":"Thanks"`, `"subject":"Bill","text":"Pay at HTTPS://BUY.STRIPE.COM/someone_elses"`} {
+	for _, forged := range []string{`"subject":"Pay at https://buy.stripe.com/someone_elses","text":"Thanks"`, `"subject":"Bill","text":"Pay at HTTPS://BUY.STRIPE.COM/someone_elses"`, `"subject":"Bill","text":"Pay at https://invoice.stripe.com/i/someone_elses"`} {
 		if text, isErr := a.Chat.Call("send_email", json.RawMessage(`{"to":"pat@example.com",`+forged+`}`)); !isErr || !strings.Contains(text, "not made here") {
-			t.Errorf("in the subject or in capitals too: %s", text)
+			t.Errorf("in the subject, in capitals or as an invoice too: %s", text)
 		}
 	}
 	if text, _ := a.Chat.Call("send_email", json.RawMessage(`{"to":"pat@example.com","subject":"Bill","text":"Pay at https://buy.stripe.com/test_1."}`)); !strings.Contains(text, "It carries a link to pay 60.00 GBP") {
@@ -134,6 +136,27 @@ func TestALinkToPayTheOwner(t *testing.T) {
 	}
 	if got := <-rang; !strings.Contains(got, `Paid: 60.00 GBP for "Boiler service"`) {
 		t.Errorf("and the owner is told: %s", got)
+	}
+
+	// Undo would only hide what happened: the link still takes money, and
+	// Stripe still says it was paid. Neither its making nor its paid is
+	// undone, from Activity or by the assistant.
+	log, _ := a.Store.List(records.ActivityType, store.ListOptions{})
+	undone := 0
+	for _, e := range log {
+		if e.Fields["target_id"] != pays[0].ID {
+			continue
+		}
+		undone++
+		if a.Records.Undoable(e) {
+			t.Errorf("%q offers Undo", e.Fields["summary"])
+		}
+		if _, _, err := a.Records.Undo(e.ID); err == nil || !strings.Contains(err.Error(), "kept from what really happened") {
+			t.Errorf("undoing %q is refused, saying why: %v", e.Fields["summary"], err)
+		}
+	}
+	if p, _ := a.Store.Get("payment", pays[0].ID); undone < 2 || p == nil || p.Fields["paid"] != true {
+		t.Errorf("the payment stays as Stripe says, after %d tries", undone)
 	}
 }
 
@@ -165,5 +188,104 @@ func TestAnEmailAsksToBePaid(t *testing.T) {
 	pays, _ := a.Store.List("payment", store.ListOptions{})
 	if len(pays) != 1 || pays[0].Fields["asked_of"] != "pat@example.com" || stripe.links.Get("restrictions[completed_sessions][limit]") != "1" {
 		t.Errorf("kept as a payment asked of them, taking one payment: %+v", pays)
+	}
+
+	// Sent to two, the button says it asks each of them, and like every
+	// email it is marked as what cannot be taken back.
+	a.Chat.Call("send_email", json.RawMessage(`{"to":"pat@example.com, sam@example.com","subject":"Bill","text":"Thanks.","pay":{"what":"Boiler service","amount":60}}`))
+	ps = a.Chat.Proposals()
+	if len(ps) != 1 || ps[0].Fields["yes"] != "Send it, asking 60.00 GBP each" {
+		t.Fatalf("the button says each: %+v", ps)
+	}
+	if page := get(t, h, "/t/proposal/"+ps[0].ID).Body.String(); !strings.Contains(page, "cannot be undone") {
+		t.Errorf("an email's yes is marked as what cannot be taken back: %s", truncate(page))
+	}
+}
+
+// Money missing is never missed in silence: a payment not paid in 14 days
+// is marked late and the owner told once, with the day Sameway stops
+// looking; paid later, it is no longer late. Stripe not answering is the
+// job's error. The most a link may ask for can be one for each currency,
+// and a currency it does not name is refused.
+func TestAPaymentNotPaidIsFlagged(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+	stripe := &fakeStripe{}
+	a.Automate.HTTP = &http.Client{Transport: served{stripe}}
+	rang := make(chan string, 4)
+	h.(*server.Server).OnRing(func(title, text, _ string) { rang <- title + ": " + text })
+	postForm(t, h, "/payments/connect", url.Values{"key": {"rk_test_ok"}})
+
+	if err := a.Records.SetSetting("payments.max", "50 kwd, 800 gbp"); err != nil {
+		t.Fatal(err)
+	}
+	if text, isErr := a.Chat.Call("payment_link", json.RawMessage(`{"what":"Rent","amount":60,"currency":"kwd"}`)); !isErr || !strings.Contains(text, "above the most") || !strings.Contains(text, "50.00 KWD") {
+		t.Errorf("each currency has its own most: %s", text)
+	}
+	if text, isErr := a.Chat.Call("payment_link", json.RawMessage(`{"what":"Rent","amount":60,"currency":"eur"}`)); !isErr || !strings.Contains(text, "no most for EUR") {
+		t.Errorf("a currency not named is refused: %s", text)
+	}
+	if err := a.Records.SetSetting("payments.max", "lots"); err == nil {
+		t.Error("a most that is not one is refused")
+	}
+	a.Chat.Call("payment_link", json.RawMessage(`{"what":"Boiler service","amount":600}`))
+	ps := a.Chat.Proposals()
+	if len(ps) != 1 {
+		t.Fatalf("up to the most is asked: %+v", ps)
+	}
+	postForm(t, h, "/proposal/"+ps[0].ID+"/accept", nil)
+	pays, _ := a.Store.List("payment", store.ListOptions{})
+	if len(pays) != 1 {
+		t.Fatalf("made: %+v", pays)
+	}
+
+	now := pays[0].CreatedAt
+	a.Records.Clock = func() time.Time { return now }
+	follow := func(after time.Duration) {
+		now = pays[0].CreatedAt.Add(after)
+		if err := a.Chat.FollowPayments(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	follow(13 * 24 * time.Hour)
+	if p, _ := a.Store.Get("payment", pays[0].ID); p.Fields["late"] == true || len(rang) != 0 {
+		t.Fatal("not late before 14 days")
+	}
+	follow(15 * 24 * time.Hour)
+	if p, _ := a.Store.Get("payment", pays[0].ID); p.Fields["late"] != true {
+		t.Fatal("marked late after 14 days")
+	}
+	if got := <-rang; !strings.Contains(got, `Not paid yet: 600.00 GBP for "Boiler service", 15 days ago. Sameway looks for it until `) {
+		t.Errorf("and the owner told: %s", got)
+	}
+	follow(16 * 24 * time.Hour)
+	if len(rang) != 0 {
+		t.Errorf("once: %s", <-rang)
+	}
+	stripe.mu.Lock()
+	stripe.paid = 60000
+	stripe.mu.Unlock()
+	follow(20 * 24 * time.Hour)
+	if p, _ := a.Store.Get("payment", pays[0].ID); p.Fields["paid"] != true || p.Fields["late"] == true {
+		t.Errorf("paid later, it is no longer late: %v", p.Fields)
+	}
+
+	a.Records.Clock = nil
+	a.Chat.Call("payment_link", json.RawMessage(`{"what":"Gutters","amount":40}`))
+	postForm(t, h, "/proposal/"+a.Chat.Proposals()[0].ID+"/accept", nil)
+	// Disconnecting Stripe leaves a payment not yet paid unwatched: the
+	// press says so, the page says so, and so does the job, each time.
+	if page := after(t, h, postForm(t, h, "/payments/off", nil)).Body.String(); !strings.Contains(page, "1 payment not yet paid is not looked for now") {
+		t.Errorf("disconnecting says what is left unwatched: %s", truncate(page))
+	}
+	if page := get(t, h, "/payments").Body.String(); !strings.Contains(page, "1 payment not yet paid is not looked for: you won") {
+		t.Errorf("and the page keeps saying so: %s", truncate(page))
+	}
+	if err := a.Chat.FollowPayments(context.Background()); err == nil || !strings.Contains(err.Error(), "Stripe is disconnected, so 1 payment") {
+		t.Errorf("and the job: %v", err)
+	}
+	a.Chat.StripeKey = func() string { return "rk_revoked" }
+	if err := a.Chat.FollowPayments(context.Background()); err == nil || !strings.Contains(err.Error(), "Stripe did not say") {
+		t.Errorf("Stripe not answering is the job's error: %v", err)
 	}
 }

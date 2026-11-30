@@ -8,7 +8,7 @@ import (
 )
 
 // A model is given the tools a turn needs: the core, first and always,
-// and the others its message speaks of or the conversation has used; one
+// and the others the assistant asked for or the conversation has used; one
 // elsewhere the same as one on this computer.
 func TestAModelIsGivenTheToolsATurnNeeds(t *testing.T) {
 	t.Parallel()
@@ -34,8 +34,15 @@ func TestAModelIsGivenTheToolsATurnNeeds(t *testing.T) {
 		t.Errorf("fewer than all: %s", task)
 	}
 	slower := names(svc.ToolsFor(all, []llm.Message{{Role: llm.RoleUser, Content: "Make things move slower please"}}))
-	if !strings.Contains(slower, ",set_setting,") {
-		t.Errorf("a message about a setting brings set_setting: %s", slower)
+	if strings.Contains(slower, ",set_setting,") {
+		t.Errorf("the person's words bring no tool, in any language: %s", slower)
+	}
+	asked := names(svc.ToolsFor(all, []llm.Message{
+		{Role: llm.RoleUser, Content: "Que tout bouge plus lentement"},
+		{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{{Name: "more_tools", Args: []byte(`{"name":"set_setting"}`)}}},
+	}))
+	if !strings.Contains(asked, ",set_setting,") {
+		t.Errorf("asked for by name, set_setting is given: %s", asked)
 	}
 	followUp := names(svc.ToolsFor(all, []llm.Message{
 		{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{{Name: "write_up_meeting"}}},
@@ -43,5 +50,29 @@ func TestAModelIsGivenTheToolsATurnNeeds(t *testing.T) {
 	}))
 	if !strings.Contains(followUp, ",write_up_meeting,") {
 		t.Errorf("a tool the conversation used stays: %s", followUp)
+	}
+}
+
+// A tool that works on one kind of thing is given once the workspace has
+// one, without being asked for: by what is there, not by what was said.
+func TestAToolIsGivenOnceTheWorkspaceHoldsWhatItWorksOn(t *testing.T) {
+	t.Parallel()
+	svc := newFullService(t)
+	given := func() bool {
+		for _, tool := range svc.ToolsFor(svc.Tools(), []llm.Message{{Role: llm.RoleUser, Content: "Hello"}}) {
+			if tool.Name == "switch_device" {
+				return true
+			}
+		}
+		return false
+	}
+	if given() {
+		t.Fatal("switch_device is given with no device to switch")
+	}
+	if _, err := svc.Store.Create("device", map[string]any{"name": "kitchen light", "topic": "zigbee2mqtt/kitchen_light"}); err != nil {
+		t.Fatal(err)
+	}
+	if !given() {
+		t.Error("with a device in the workspace, switch_device is not given")
 	}
 }
