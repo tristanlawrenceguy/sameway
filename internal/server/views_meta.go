@@ -114,7 +114,7 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 		}
 		if !hasCount {
 			timeHTML := s.happenedAfter("", rec.UpdatedAt, now)
-			if t.Name == records.PersonType || t.Name == records.FileType {
+			if t.Name == records.PersonType || t.Name == records.FileType || !t.HasDay() {
 				out = strings.TrimSpace(out + " " + `<span class="sw-muted">Added ` + timeHTML + `</span>`)
 			} else {
 				out = strings.TrimSpace(out + " " + timeHTML)
