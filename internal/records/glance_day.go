@@ -56,7 +56,12 @@ func dayGlance(t *schema.Type, rec *store.Record, done bool, now time.Time, h24 
 func dayPassed(v string, now time.Time) bool {
 	ts, err := time.Parse(time.RFC3339, v)
 	if err != nil {
-		return false
+		// try as 2006-01-02 (a bare date without the T00:00:00Z suffix)
+		d, dErr := time.ParseInLocation("2006-01-02", v, now.Location())
+		if dErr != nil {
+			return false
+		}
+		return d.Format("2006-01-02") < now.Format("2006-01-02")
 	}
 	if when.IsDay(v) {
 		return ts.UTC().Format("2006-01-02") < now.Format("2006-01-02")
