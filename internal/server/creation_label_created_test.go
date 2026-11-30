@@ -54,7 +54,8 @@ func TestCreationLabelIsCreatedNotAdded(t *testing.T) {
 }
 
 // TestInteractionDetailLedeHasNoAddedLabel asserts that an interaction detail page
-// does not show the bare word "Added" as a creation label. Acceptance item 4.
+// does not show the bare word "Added" as a creation label, and has no sw-detail__when
+// span — the glance "Happened …" chip already provides labelled time context.
 func TestInteractionDetailLedeHasNoAddedLabel(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
@@ -73,7 +74,9 @@ func TestInteractionDetailLedeHasNoAddedLabel(t *testing.T) {
 		t.Error("interaction detail page should not show bare \"Added\" before creation timestamp; found \">Added \" in lede")
 	}
 
-	if !strings.Contains(page, `class="sw-detail__when sw-muted sw-small"`) {
-		t.Error("interaction detail page lede should have a sw-detail__when span with muted styling")
+	// The sw-detail__when span must be absent — the glance chip shows
+	// "Happened …" with clear context.
+	if strings.Contains(page, `class="sw-detail__when`) {
+		t.Error("interaction detail page should not have a sw-detail__when span (redundant with Happened chip)")
 	}
 }

@@ -60,19 +60,18 @@ func TestNoCreatedAtLabelInWhenMadeSpan(t *testing.T) {
 				t.Errorf("%s detail page lede should have a <time> element in the whenMade span; got:\n%s", rec.typ, whenMadeContent)
 			}
 
-			// The outer span structure must still exist.
+			// The outer whenMade structure must still exist.
 			if !strings.Contains(page, `class="sw-detail__when sw-muted sw-small"`) {
 				t.Errorf("%s detail page lede should have a sw-detail__when span with muted styling", rec.typ)
 			}
 		})
 	}
-
 }
 
-// TestEntryDetailNoWhenMadeSpan asserts that entry detail pages do not show a
-// separate creation timestamp span — the "Logged …" chip from the glance already
-// provides this time information with its label. This is the entry-specific fix:
-// only entries skip whenMade to avoid duplicating the same timestamp twice.
+// TestEntryDetailNoWhenMadeSpan asserts that an entry detail page does not show
+// a whenMade span — the "Logged …" chip from the glance provides the time
+// information with its own label, so a second creation-time timestamp would be
+// redundant and unlabelled. Acceptance item of task 0341.
 func TestEntryDetailNoWhenMadeSpan(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
@@ -107,13 +106,12 @@ func TestEntryDetailNoWhenMadeSpan(t *testing.T) {
 	}
 }
 
-// TestInteractionDetailNoCreatedAtLabel asserts that an interaction detail page's
-// lede does not contain a "created at" label between its "Happened..." time chip
-// and its creation timestamp. This addresses the screen-reader orphan problem:
-// without a visually-hidden wrapper, two <time> elements with no context between
-// them confuse assistive technology. The fix removes the label entirely so only
-// the single creation-time <time> remains.
-func TestInteractionDetailNoCreatedAtLabel(t *testing.T) {
+// TestInteractionDetailNoWhenMadeSpan asserts that an interaction detail page's
+// lede does not contain a sw-detail__when span — the glance "Happened …" chip
+// already provides a labelled time. A second bare date with no context confuses
+// screen reader users who hear two <time> elements with no label between them.
+// Acceptance items 3, 4.
+func TestInteractionDetailNoWhenMadeSpan(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 
@@ -126,22 +124,17 @@ func TestInteractionDetailNoCreatedAtLabel(t *testing.T) {
 	}
 
 	page := get(t, h, "/t/interaction/"+rec.ID).Body.String()
-	whenMadeContent := extractWhenMadeSpan(page)
 
-	lower := strings.ToLower(whenMadeContent)
+	// The sw-detail__when span must be absent — the glance chip shows
+	// "Happened …" with clear context.
+	if strings.Contains(page, `class="sw-detail__when`) {
+		t.Error("interaction detail page lede must not have a sw-detail__when span (creation time is redundant with Happened chip)")
+	}
+
+	// No "created at", "Added", or other bare label should appear in the lede.
+	lower := strings.ToLower(page)
 	if strings.Contains(lower, "created at ") {
-		t.Errorf("interaction detail page must not contain \"created at\" in the whenMade area; got:\n%s", whenMadeContent)
-	}
-	if strings.Contains(lower, ">created") || strings.Contains(lower, "<span") {
-		t.Errorf("interaction detail page must not contain a sw-visually-hidden span or bare label in the whenMade area; got:\n%s", whenMadeContent)
-	}
-
-	if !strings.Contains(whenMadeContent, "<time") || !strings.Contains(whenMadeContent, `datetime="`) {
-		t.Errorf("interaction detail page lede should have a <time> element in the whenMade span; got:\n%s", whenMadeContent)
-	}
-
-	if !strings.Contains(page, `class="sw-detail__when sw-muted sw-small"`) {
-		t.Error("interaction detail page lede should have a sw-detail__when span with muted styling")
+		t.Error("interaction detail page must not contain \"created at\" in the lede")
 	}
 }
 
@@ -175,10 +168,11 @@ func TestPersonDetailNoCreatedAtLabel(t *testing.T) {
 	}
 }
 
-// TestEventDetailNoCreatedAtLabel asserts that an event (task) detail page's lede
-// does not contain a "created at" label. The <time> element for the creation time
-// must still be present and correctly formatted.
-func TestEventDetailNoCreatedAtLabel(t *testing.T) {
+// TestEventDetailNoWhenMadeSpan asserts that an event detail page's lede does not
+// contain a sw-detail__when span — the glance "Starts …" chip already provides a
+// labelled time. A second bare date with no context confuses screen reader users.
+// Acceptance items 2, 4.
+func TestEventDetailNoWhenMadeSpan(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 
@@ -190,21 +184,46 @@ func TestEventDetailNoCreatedAtLabel(t *testing.T) {
 	}
 
 	page := get(t, h, "/t/event/"+rec.ID).Body.String()
-	whenMadeContent := extractWhenMadeSpan(page)
 
-	lower := strings.ToLower(whenMadeContent)
+	// The sw-detail__when span must be absent — the glance chip shows
+	// "Starts …" with clear context.
+	if strings.Contains(page, `class="sw-detail__when`) {
+		t.Error("event detail page lede must not have a sw-detail__when span (creation time is redundant with Starts chip)")
+	}
+
+	// No "created at", "Added", or other bare label should appear in the lede.
+	lower := strings.ToLower(page)
 	if strings.Contains(lower, "created at ") {
-		t.Errorf("event detail page must not contain \"created at\" in the whenMade area; got:\n%s", whenMadeContent)
+		t.Error("event detail page must not contain \"created at\" in the lede")
 	}
-	if strings.Contains(lower, ">created") || strings.Contains(lower, "<span") {
-		t.Errorf("event detail page must not contain a sw-visually-hidden span or bare label in the whenMade area; got:\n%s", whenMadeContent)
+}
+
+// TestEmailDetailNoWhenMadeSpan asserts that an email detail page's lede does not
+// contain a sw-detail__when span — the creation timestamp is redundant because
+// the glance "Received …" chip already provides a labelled time. This matches how
+// task, entry, reminder and person pages were fixed (goal 0123). Acceptance items 1, 4.
+func TestEmailDetailNoWhenMadeSpan(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+
+	rec, err := a.Store.Create("email", map[string]any{
+		"subject": "Meeting tomorrow",
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if !strings.Contains(whenMadeContent, "<time") || !strings.Contains(whenMadeContent, `datetime="`) {
-		t.Errorf("event detail page lede should have a <time> element in the whenMade span; got:\n%s", whenMadeContent)
+	page := get(t, h, "/t/email/"+rec.ID).Body.String()
+
+	// The sw-detail__when span must be absent — the glance chip shows
+	// "Received …" with clear context.
+	if strings.Contains(page, `class="sw-detail__when`) {
+		t.Error("email detail page lede must not have a sw-detail__when span (creation time is redundant with Received chip)")
 	}
 
-	if !strings.Contains(page, `class="sw-detail__when sw-muted sw-small"`) {
-		t.Error("event detail page lede should have a sw-detail__when span with muted styling")
+	// No "created at", "Added", or other bare label should appear in the lede.
+	lower := strings.ToLower(page)
+	if strings.Contains(lower, "created at ") {
+		t.Error("email detail page must not contain \"created at\" in the lede")
 	}
 }
