@@ -101,7 +101,24 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 		read = f.ReadOnly
 	}
 	if !day && !o.Made && (!t.HasDay() || read) {
-		out = strings.TrimSpace(out + " " + s.happenedAfter("", rec.UpdatedAt, now))
+		// For Person rows with count facts (interactions), skip: the summary
+		// already contains date context ("1 interaction, last today"). Adding
+		// a second bare <time> would be duplicate and unlabelled.
+		hasCount := false
+		for _, f := range facts {
+			if f.Kind == "count" {
+				hasCount = true
+				break
+			}
+		}
+		if !hasCount {
+			timeHTML := s.happenedAfter("", rec.UpdatedAt, now)
+			if t.Name == records.PersonType {
+				out = strings.TrimSpace(out + " " + `<span class="sw-muted">Added ` + timeHTML + `</span>`)
+			} else {
+				out = strings.TrimSpace(out + " " + timeHTML)
+			}
+		}
 	}
 	if o.Made && t.Name != EntryType && t.Name != ReminderType && t.Name != TaskType {
 		out = strings.TrimSpace(out + " " + s.whenMade(t, rec, o.From))
