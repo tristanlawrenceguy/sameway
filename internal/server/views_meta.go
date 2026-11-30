@@ -124,6 +124,23 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 	if o.Made && t.Name != EntryType && t.Name != ReminderType && t.Name != TaskType && t.Name != records.PersonType {
 		out = strings.TrimSpace(out + " " + s.whenMade(t, rec, o.From))
 	}
+	// Zero-interaction persons on their own page need an "Added" label in the
+	// lede; Made=true skips the list-row branch that handles this for other
+	// types. Detect count facts so we only add it when there are none — a person
+	// with interactions already shows the date inside the count badge.
+	if o.Made && t.Name == records.PersonType {
+		hasCount := false
+		for _, f := range facts {
+			if f.Kind == "count" {
+				hasCount = true
+				break
+			}
+		}
+		if !hasCount && out == "" {
+			timeHTML := s.happenedAfter("", rec.UpdatedAt, now)
+			out = `<span class="sw-muted">Added ` + timeHTML + `</span>`
+		}
+	}
 	return out
 }
 
