@@ -94,6 +94,7 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 		boxed = s.boxed(t, rec)
 	}
 	out := s.glanceHTML(facts, o.Chips, boxed)
+
 	// A day read from the thing (when a photo was taken) is not one a
 	// person sets, so a file with none, a document, still says when.
 	read := false
@@ -101,11 +102,23 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 		read = f.ReadOnly
 	}
 	if !day && !o.Made && (!t.HasDay() || read) {
-		// For persons on list rows (not Made), never add a bare UpdatedAt time:
-		// the count fact carries date context ("last today") when present, and
-		// without interactions a bare timestamp like "15 Oct" is meaningless.
-		if t.Name != records.PersonType {
-			out = strings.TrimSpace(out + " " + s.happenedAfter("", rec.UpdatedAt, now))
+		// For Person rows with count facts (interactions), skip: the summary
+		// already contains date context ("1 interaction, last today"). Adding
+		// a second bare <time> would be duplicate and unlabelled.
+		hasCount := false
+		for _, f := range facts {
+			if f.Kind == "count" {
+				hasCount = true
+				break
+			}
+		}
+		if !hasCount {
+			timeHTML := s.happenedAfter("", rec.UpdatedAt, now)
+			if t.Name == records.PersonType {
+				out = strings.TrimSpace(out + " " + `<span class="sw-muted">Added ` + timeHTML + `</span>`)
+			} else {
+				out = strings.TrimSpace(out + " " + timeHTML)
+			}
 		}
 	}
 	if o.Made && t.Name != EntryType && t.Name != ReminderType && t.Name != TaskType && t.Name != records.PersonType {
@@ -115,9 +128,9 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 }
 
 // whenMade says when a record was made, as a person reads a time, and where
-// its words came from when that was not the owner, in one quiet line under
-// its fields. The <time> element holds both machine- and human-readable values;
-// no label text is needed — the time itself tells the story (design/foundations/glance.md).
+// its words came from when that was not the owner and their assistant: an import, another
+// person, an agent, an action. A file's, a device's or an email's page
+// already says what it is and who sent it. A reader from the internet is not told anyone's name.
 func (s *Server) whenMade(t *schema.Type, rec *store.Record, from string) string {
 	line := s.happenedAfter("", rec.CreatedAt, s.now())
 	if from != "" {
