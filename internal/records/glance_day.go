@@ -32,7 +32,7 @@ func dayGlance(t *schema.Type, rec *store.Record, done bool, now time.Time, h24 
 		switch {
 		case passed && t.DoneField() != nil && !done:
 			// Late is said in words, not only in amber (WCAG 1.4.1). A row
-			// keeps its short day: its listing's Overdue heading says it.
+			// keeps its short day with per-row glance text saying it.
 			text, tone, class = "Overdue, "+afterLabel(words), "warning", class+" sw-when--past"
 			if name != "" {
 				text = "Overdue, " + lowerName(name) + " " + afterLabel(words)
