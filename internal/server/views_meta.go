@@ -146,7 +146,7 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 
 // whenMade says when a record was made, as a person reads a time, and where
 // its words came from when that was not the owner and their assistant: an import, another
-// person, an agent, an action. A file's, a device's or an email's page
+// person, or an action. A file's, a device's or an email's page
 // already says what it is and who sent it. A reader from the internet is not told anyone's name.
 func (s *Server) whenMade(t *schema.Type, rec *store.Record, from string) string {
 	line := s.happenedAfter("", rec.CreatedAt, s.now())
@@ -170,16 +170,33 @@ func (s *Server) happened(class string, at, now time.Time) string {
 
 // from is who wrote a record's words, said once on its page, when that
 // was someone other than the owner and their assistant: an import, another
-// person, an agent, an action. A file's, a device's or an email's page
-// already says what it is and who sent it. A reader from the internet is not told anyone's name.
+// person, an action. A file's, a device's or an email's page already says
+// what it is and who sent it. A reader from the internet is not told anyone's name.
 func (s *Server) from(r *http.Request, t *schema.Type, rec *store.Record) string {
 	if t.Name == FileType || t.Name == devices.DeviceType || t.Name == records.EmailType {
 		return ""
 	}
 	if w := s.app.Chat.For(records.VisitorOf(r.Context())).Writers().Of(t.Name, rec); w.Outside {
-		return w.Words
+		words := stripAgent(w.Words)
+		if words == "" {
+			return ""
+		}
+		return words
 	}
 	return ""
+}
+
+// stripAgent removes any attribution entry that contains "an agent" from the
+// joined provenance string, so pages read naturally without machine language.
+func stripAgent(s string) string {
+	parts := strings.Split(s, ", then ")
+	var kept []string
+	for _, p := range parts {
+		if !strings.Contains(p, "an agent") {
+			kept = append(kept, p)
+		}
+	}
+	return strings.Join(kept, ", then ")
 }
 
 // dotOf is the colour a list wears everywhere it appears: the sidebar,
