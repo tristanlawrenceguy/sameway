@@ -190,7 +190,14 @@ func (s *Server) activityPage(w http.ResponseWriter, r *http.Request) {
 	pg := pageOf(r, len(recs), activityPageSize)
 	from := r.URL.RequestURI()
 	var b strings.Builder
-	b.WriteString(`<p class="sw-muted sw-prose">Every change, by you or the assistant, newest first.</p>`)
+	if f.active() {
+		desc := showingParagraph(filters["showing"].(string))
+		if desc != "" {
+			b.WriteString(`<p class="sw-muted sw-prose">Showing ` + desc + `.</p>`)
+		}
+	} else if len(all) > 0 {
+		b.WriteString(`<p class="sw-muted sw-prose">Every change, by you or the assistant, newest first.</p>`)
+	}
 	if len(all) > 0 {
 		b.WriteString(string(s.component("filters", filters)))
 		b.WriteString(s.takeBackOffer(r, recs, f)) // activity_take_back.go
@@ -235,6 +242,31 @@ func (s *Server) script(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(s.js)
+}
+
+// showingParagraph turns the filter "showing" text into a natural
+// description for the activity page paragraph. It maps internal
+// fragments like "by you" and "to tasks" to plain English that fits
+// after "Showing … .".
+func showingParagraph(s string) string {
+	parts := strings.Split(s, ", ")
+	for i, p := range parts {
+		switch {
+		case p == "by you":
+			parts[i] = "your changes"
+		case strings.HasPrefix(p, "to "):
+			parts[i] = p[3:] // strip "to " → e.g. "tasks"
+		case strings.HasPrefix(p, "by the "):
+			parts[i] = "the " + p[7:] // keep author but drop "by"
+		case strings.HasPrefix(p, "by "):
+			parts[i] = "changes by " + p[3:] // "by Sam" → "changes by Sam"
+		case p == "today":
+			parts[i] = "today's changes"
+		case strings.HasPrefix(p, "in the last 7 days"):
+			parts[i] = "recent changes"
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 // baseFile serves an individual file from design/base/.
