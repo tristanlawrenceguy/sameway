@@ -152,7 +152,7 @@ func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]
 			seen["who:"+w.value] = true
 			whos = append(whos, w)
 		}
-		if k := kindOf(e); k.label != "" && !seen["kind:"+k.value] {
+		if k := kindOf(e); !strings.HasPrefix(k.value, "test_") && k.label != "" && !seen["kind:"+k.value] {
 			seen["kind:"+k.value] = true
 			kinds = append(kinds, k)
 		}
@@ -186,7 +186,7 @@ func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]
 	kp := q.Get("kind")
 	var f logFilter
 	f.kind = pick("kind", kinds)
-	if f.kind == "" && kp != "" && hiddenKinds[kp] {
+	if f.kind == "" && kp != "" && (hiddenKinds[kp] || strings.HasPrefix(kp, "test_")) {
 		f.kind = kp
 	}
 	f.who = pick("who", whos)
