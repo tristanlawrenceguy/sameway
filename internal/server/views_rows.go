@@ -15,15 +15,10 @@ import (
 )
 
 // A listing is rows: a checkbox at the front when the record has a
-// yes-or-no field, the title as the link, its facts at the right. Dated
-// records come grouped by when, the way a person keeps a list: what is
-// overdue, today, this week, later, undated, and what is done. Only what
-// can be done is overdue, as its glance says (records/glance_day.go): a
-// meeting, a logged entry, a dated note that has passed is Earlier, the
-// latest first, and a log of habit entries no longer read as 29 overdue.
-
-// groupOrder is the order the groups come in; empty ones are left out.
-var groupOrder = []string{"Overdue", "Today", "This week", "Later", "Earlier", "No date", "Done"}
+// yes-or-no field, the title as the link, its facts at the right. All
+// records appear in one flat ordered list; each keeps its own timestamp
+// paragraph and heading. No intermediate machine-generated grouping headings
+// such as "Earlier", "No date", or "Overdue".
 
 func (s *Server) rows(t *schema.Type, recs []*store.Record, now time.Time) string {
 	dated := t.DayField()
@@ -33,6 +28,7 @@ func (s *Server) rows(t *schema.Type, recs []*store.Record, now time.Time) strin
 	told := s.recordsApart(t, recs)
 	// What is in each, counted for the whole listing at once (records/glance_count.go).
 	in := records.CountsOf(s.app.Store, t, recs, now)
+
 	if dated == "" {
 		fmt.Fprintf(&b, `<ol class="sw-plain sw-rows" data-dot="%d" aria-label="%s">`, s.dotOf(t.Name), template.HTMLEscapeString(schema.Plural(t.Name)))
 		for _, rec := range recs {
@@ -41,30 +37,54 @@ func (s *Server) rows(t *schema.Type, recs []*store.Record, now time.Time) strin
 		b.WriteString("</ol>")
 		return b.String()
 	}
-	groups := map[string][]*store.Record{}
-	for _, rec := range recs {
-		g := whenGroup(t, rec, dated, now)
-		groups[g] = append(groups[g], rec)
+
+	// Dated types: sort into a single flat list. Done records go last;
+	// among non-done, undated records go after all dated ones.
+	sorted := make([]*store.Record, len(recs))
+	copy(sorted, recs)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		return rowSortLess(t, sorted[i], sorted[j], dated, now)
+	})
+
+	fmt.Fprintf(&b, `<ol class="sw-plain sw-rows" data-dot="%d" aria-label="%s">`, s.dotOf(t.Name), template.HTMLEscapeString(schema.Plural(t.Name)))
+	for _, rec := range sorted {
+		b.WriteString(s.row(t, rec, 2, told[rec.ID], in))
 	}
-	latestFirst(groups["Earlier"], dated) // what has passed, the nearest first
-	for _, name := range groupOrder {
-		list := groups[name]
-		if len(list) == 0 {
-			continue
-		}
-		span, pause := "", ""
-		if name == "This week" {
-			span = fmt.Sprintf(` <span class="sw-group__range">%s to %s</span>`, now.Format("2 Jan"), now.AddDate(0, 0, 6).Format("2 Jan"))
-			pause = "," // heard as This week 1 task, 12 Oct to 18 Oct; with nothing after, no comma
-		}
-		fmt.Fprintf(&b, `<h2 class="sw-group">%s <span class="sw-group__count">%d<span class="sw-visually-hidden"> %s%s</span></span>%s</h2><ol class="sw-plain sw-rows" data-dot="%d" aria-label="%s, %s">`,
-			name, len(list), schema.Noun(len(list), t.Name), pause, span, s.dotOf(t.Name), template.HTMLEscapeString(schema.Plural(t.Name)), strings.ToLower(name))
-		for _, rec := range list {
-			b.WriteString(s.row(t, rec, 3, told[rec.ID], in))
-		}
-		b.WriteString("</ol>")
-	}
+	b.WriteString("</ol>")
 	return b.String()
+}
+
+// rowSortLess returns true when rec i should appear before rec j in the flat list:
+// done records go last, undated non-done after dated, and dated by day descending.
+func rowSortLess(t *schema.Type, i, j *store.Record, dated string, now time.Time) bool {
+	ki := rowSortGroup(t, i, dated, now)
+	kj := rowSortGroup(t, j, dated, now)
+	if ki != kj {
+		return ki < kj
+	}
+	// Same group: sort by day descending (latest first).
+	vi, _, okI := when.Stored(i.Fields[dated].(string), now)
+	vj, _, okJ := when.Stored(j.Fields[dated].(string), now)
+	if okI && okJ {
+		return vi.After(vj)
+	}
+	// Within undated group, keep original order.
+	return false
+}
+
+// rowSortGroup returns the group for a record: 0=dated non-done, 1=undated non-done, 2=done.
+func rowSortGroup(t *schema.Type, rec *store.Record, dated string, now time.Time) int {
+	if f := t.DoneField(); f != nil {
+		if on, _ := rec.Fields[f.Name].(bool); on {
+			return 2
+		}
+	}
+	v, _ := rec.Fields[dated].(string)
+	_, _, ok := when.Stored(v, now)
+	if v == "" || !ok {
+		return 1
+	}
+	return 0
 }
 
 // row is one record: its box, its title, its facts. Only a primary toggle
@@ -102,41 +122,4 @@ func (s *Server) row(t *schema.Type, rec *store.Record, level int, told string, 
 	}
 	return fmt.Sprintf(`<li class="%s">%s<h%d class="sw-row__title"><a class="sw-row__link" href="/t/%s/%s"%s aria-label="%s">%s</a></h%d><p class="sw-row__meta">%s</p></li>`,
 		class, box, level, t.Name, rec.ID, whole, fullAccessibleName, titleText, level, s.facts(t, rec, factOpts{Boxed: box != "", Counts: in}))
-}
-
-// whenGroup says where a record sits in time: done first, because a done
-// thing is not overdue whatever its day was.
-func whenGroup(t *schema.Type, rec *store.Record, dated string, now time.Time) string {
-	if f := t.DoneField(); f != nil {
-		if on, _ := rec.Fields[f.Name].(bool); on {
-			return "Done"
-		}
-	}
-	v, _ := rec.Fields[dated].(string)
-	day, _, ok := when.Stored(v, now) // a whole day its date, a moment in the person's zone
-	if v == "" || !ok {
-		return "No date"
-	}
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	d := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, now.Location())
-	switch {
-	case d.Before(today) && t.DoneField() == nil:
-		return "Earlier" // only what can be done is late
-	case d.Before(today):
-		return "Overdue"
-	case d.Equal(today):
-		return "Today"
-	case d.Before(today.AddDate(0, 0, 7)):
-		return "This week"
-	}
-	return "Later"
-}
-
-// latestFirst orders records by their day, the latest first.
-func latestFirst(recs []*store.Record, dated string) {
-	sort.SliceStable(recs, func(i, j int) bool {
-		a, _ := recs[i].Fields[dated].(string)
-		b, _ := recs[j].Fields[dated].(string)
-		return a > b
-	})
 }
