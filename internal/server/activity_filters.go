@@ -65,9 +65,9 @@ func (s *Server) whoOf(e *store.Record) logChoice {
 	case records.ActorAgent:
 		// An agent outside Sameway, by the name it gave or its program's.
 		name, _ := e.Fields["by"].(string)
-		label := stdcmp.Or(name, "An agent")
+		label := stdcmp.Or(name, "Assistant")
 		if records.MachineName(label) {
-			label = "An agent"
+			label = "Assistant"
 		}
 		sum := sha256.Sum256([]byte(label))
 		return logChoice{"a-" + hex.EncodeToString(sum[:4]), label}
@@ -105,7 +105,19 @@ func kindOf(e *store.Record) logChoice {
 		target == "field" || target == "type" || target == "action":
 		return logChoice{target, ""}
 	}
-	return logChoice{target, capitalize(schema.Plural(target))}
+	return logChoice{target, targetLabel(target)}
+}
+
+// targetLabel produces a human-readable label for an activity type key.
+// Single-word names are pluralized (task → Tasks). Compound/underscore
+// names get Title Case from DisplayName, which handles underscores and
+// capitalizes each word properly. Plural is applied when possible but
+// compound names with words ending in "ss" may appear singular because
+// the general Plural function treats any string ending in "s" as already plural.
+func targetLabel(target string) string {
+	w := schema.Words(target)
+	p := schema.Plural(w)
+	return schema.DisplayName(p)
 }
 
 // whenSince is how far back a time a log is narrowed to goes: the start
@@ -232,7 +244,7 @@ func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]
 		}
 		s := strings.Join(said, ", ")
 		if s == "" && f.kind != "" {
-			s = "to " + strings.ToLower(capitalize(schema.Plural(f.kind)))
+			s = "to " + strings.ToLower(schema.DisplayName(schema.Plural(f.kind)))
 		}
 		props["showing"], props["reset"] = s, reset
 	}

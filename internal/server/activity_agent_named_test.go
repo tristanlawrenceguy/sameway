@@ -13,9 +13,9 @@ import (
 // the name its HTTP library sends, in the filters or on an entry's page.
 
 // TestActivityFilterHidesGoHttpClient checks that "Go-http-client" is not
-// listed as a who-filter option — it appears as "An agent" instead. This
-// covers acceptance item 1: the /activity who-filter dropdown no longer
-// lists "Go-http-client" as an option.
+// listed as a who-filter option — it appears as "Assistant" instead. This
+// covers acceptance item 1: the /activity who-filter dropdown shows
+// "Assistant", not "An agent".
 
 func TestActivityFilterHidesGoHttpClient(t *testing.T) {
 	t.Parallel()
@@ -39,8 +39,8 @@ func TestActivityFilterHidesGoHttpClient(t *testing.T) {
 	}
 
 	// The entry itself (as "An agent") SHOULD appear in the dropdown.
-	if !strings.Contains(body, ">An agent</option>") && !strings.Contains(body, `value="a-`) {
-		t.Errorf("the who-filter should show 'An agent' for Go-http-client entries\n%s", truncate(said(body)))
+	if !strings.Contains(body, ">Assistant</option>") && !strings.Contains(body, `value="a-`) {
+		t.Errorf("the who-filter should show 'Assistant' for Go-http-client entries\n%s", truncate(said(body)))
 	}
 
 	// The log line itself must not say "Go-http-client".
@@ -50,9 +50,9 @@ func TestActivityFilterHidesGoHttpClient(t *testing.T) {
 }
 
 // TestGoHttpClientDetailLedeSaysAnAgent checks that an activity detail page
-// shows "From: An agent" (or similar human-readable label) rather than the
-// raw machine-language identifier. This covers acceptance item 2 — activity
-// detail pages show "From: an agent" for API-attributed entries.
+// shows a human-readable label rather than the raw machine-language identifier.
+// This is a regression check — unaffected by this task's changes but verified
+// to ensure no unintended side effects on detail pages.
 
 func TestGoHttpClientDetailLedeSaysAnAgent(t *testing.T) {
 	t.Parallel()
