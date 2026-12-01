@@ -20,7 +20,7 @@ import (
 
 // A meeting lists its ends before its starts. Its day is when it starts
 // (schema DayField), and every surface says so: the calendar, the export,
-// what else is on its day, and its list's groups. Once the calendar,
+// what else is on its day, and its flat list. Once the calendar,
 // related things and the list took the first datetime, ends, and the
 // export took starts, so one meeting sat on two days.
 func TestEverySurfaceAgreesOnARecordsDay(t *testing.T) {

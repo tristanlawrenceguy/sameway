@@ -23,7 +23,7 @@ import (
 func (s *Server) rows(t *schema.Type, recs []*store.Record, now time.Time) string {
 	dated := t.DayField()
 	var b strings.Builder
-	// Told apart across the whole listing, every group of it: an agent or
+	// Told apart across the whole listing: an agent or
 	// a person moving by controls meets them all on one page.
 	told := s.recordsApart(t, recs)
 	// What is in each, counted for the whole listing at once (records/glance_count.go).
@@ -62,13 +62,13 @@ func rowSortLess(t *schema.Type, i, j *store.Record, dated string, now time.Time
 	if ki != kj {
 		return ki < kj
 	}
-	// Same group: sort by day descending (latest first).
+	// Same tier: sort by day descending (latest first).
 	vi, _, okI := when.Stored(i.Fields[dated].(string), now)
 	vj, _, okJ := when.Stored(j.Fields[dated].(string), now)
 	if okI && okJ {
 		return vi.After(vj)
 	}
-	// Within undated group, keep original order.
+	// Within the undated tier, keep original order.
 	return false
 }
 
