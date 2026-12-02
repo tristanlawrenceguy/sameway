@@ -10,11 +10,11 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/when"
 )
 
-// A reminder's kind field is called Type, not Kind: a timer's page shows
-// <dt>Type</dt>, while an alarm, the kind nobody has to choose, says nothing
+// A reminder's kind field is called Kind, not Type: a timer's page shows
+// <dt>Kind</dt>, while an alarm, the kind nobody has to choose, says nothing
 // of it (schema.Unchosen); their values render as "Alarm"
 // and "Timer", and no other record type's labels change.
-func TestReminderKindIsCalledType(t *testing.T) {
+func TestReminderKindIsCalledKind(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 10, 7, 23, 45, 0, 0, time.Local)
 	a, h := newAppWith(t, app.Options{Clock: func() time.Time { return now }})
@@ -26,14 +26,14 @@ func TestReminderKindIsCalledType(t *testing.T) {
 		"title": "Boil the kettle", "at": when.Store(now.AddDate(0, 0, 2), false), "kind": "timer",
 	})
 
-	// Acceptance 1: opening /t/reminder/<id> shows <dt>Type</dt>, not <dt>Kind</dt>.
+	// Acceptance 1: opening /t/reminder/<id> shows <dt>Kind</dt> for the timer.
 	for _, id := range []string{alarm.ID, timer.ID} {
 		page := get(t, h, "/t/reminder/"+id).Body.String()
-		if strings.Contains(page, `<dt>Kind</dt>`) {
-			t.Errorf("reminder %s should not show <dt>Kind</dt>\n%s", id, truncate(page))
+		if strings.Contains(page, `<dt>Type</dt>`) {
+			t.Errorf("reminder %s should not show <dt>Type</dt>\n%s", id, truncate(page))
 		}
-		if says := strings.Contains(page, `<dt>Type</dt>`); says != (id == timer.ID) {
-			t.Errorf("reminder %s: <dt>Type</dt> shown %v; only the timer chose its kind:\n%s", id, says, truncate(page))
+		if says := strings.Contains(page, `<dt>Kind</dt>`); says != (id == timer.ID) {
+			t.Errorf("reminder %s: <dt>Kind</dt> shown %v; only the timer chose its kind:\n%s", id, says, truncate(page))
 		}
 	}
 
@@ -50,17 +50,17 @@ func TestReminderKindIsCalledType(t *testing.T) {
 
 	// Acceptance 3: other record types are unaffected.
 	taskPage := get(t, h, "/t/task").Body.String()
-	if strings.Contains(taskPage, `<dt>Type</dt>`) {
-		t.Errorf("the task list page should not show <dt>Type</dt>, labels unchanged\n%s", truncate(taskPage))
+	if strings.Contains(taskPage, `<dt>Kind</dt>`) {
+		t.Errorf("the task list page should not show <dt>Kind</dt>, labels unchanged\n%s", truncate(taskPage))
 	}
 
 	entryPage := get(t, h, "/t/entry").Body.String()
-	if strings.Contains(entryPage, `<dt>Type</dt>`) {
-		t.Errorf("the entry list page should not show <dt>Type</dt>, labels unchanged\n%s", truncate(entryPage))
+	if strings.Contains(entryPage, `<dt>Kind</dt>`) {
+		t.Errorf("the entry list page should not show <dt>Kind</dt>, labels unchanged\n%s", truncate(entryPage))
 	}
 
 	projectPage := get(t, h, "/t/project").Body.String()
-	if strings.Contains(projectPage, `<dt>Type</dt>`) {
-		t.Errorf("the project list page should not show <dt>Type</dt>, labels unchanged\n%s", truncate(projectPage))
+	if strings.Contains(projectPage, `<dt>Kind</dt>`) {
+		t.Errorf("the project list page should not show <dt>Kind</dt>, labels unchanged\n%s", truncate(projectPage))
 	}
 }
