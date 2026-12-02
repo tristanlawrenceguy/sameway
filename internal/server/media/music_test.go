@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/tristanlawrenceguy/sameway/internal/convert"
+	"github.com/tristanlawrenceguy/sameway/internal/records"
 )
 
 // flac is the start of a FLAC as a real one has it: how it was made
@@ -79,5 +80,47 @@ func TestMusicSaysWhatItIsAndListsItsAlbum(t *testing.T) {
 	}
 	if got := convert.Lossless([]byte("ID3 not a flac at all, but long enough")); got != "" {
 		t.Errorf("only a FLAC says how it was made: %q", got)
+	}
+}
+
+// A playlist is music in an order of the person's own: tracks named by
+// their titles, from whatever albums, and its page plays them in that
+// order, the first held by the player. A file that is no sound is left
+// out, and a playlist with nothing to play shows no player.
+func TestAPlaylistPlaysItsTracksInItsOwnOrder(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+	add := func(name, content string) string {
+		t.Helper()
+		body, ct := multipartFile(t, name, content, nil)
+		res := do(t, h, http.MethodPost, "/t/file/upload", body, ct)
+		wantStatus(t, res, http.StatusSeeOther)
+		return strings.TrimPrefix(res.Header().Get("Location"), "/t/file/")
+	}
+	tide := add("a.flac", flac("TITLE=Low Tide", "ARTIST=Mara Ellison", "ALBUM=Harbour Songs", "TRACKNUMBER=2"))
+	road := add("b.flac", flac("TITLE=Open Road", "ARTIST=The Lanterns", "ALBUM=Night Drive", "TRACKNUMBER=7"))
+	notes := add("notes.txt", "not music")
+
+	list, _, err := records.Write(a.Store, "created", "playlist", "", map[string]any{"title": "Evening", "tracks": []any{"Open Road", "Low Tide", notes}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := get(t, h, "/t/playlist/"+list.ID).Body.String()
+	for _, want := range []string{`id="playlist-` + list.ID + `-title">Open Road<`, `<source src="/files/` + road + `"`,
+		`-album">Evening<span class="sw-visually-hidden">, 2 tracks</span>`,
+		`<li class="sw-media__track" aria-current="true"><a class="sw-link" href="/t/file/` + road + `" data-src="/files/` + road + `" data-type="audio/flac">Open Road</a></li><li class="sw-media__track"><a class="sw-link" href="/t/file/` + tide + `"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the playlist's page should have %s\n%s", want, page)
+		}
+	}
+	if strings.Contains(page, "autoplay") {
+		t.Error("nothing plays by itself")
+	}
+	empty, _, err := records.Write(a.Store, "created", "playlist", "", map[string]any{"title": "Later"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := get(t, h, "/t/playlist/"+empty.ID).Body.String(); strings.Contains(page, "sw-media") {
+		t.Error("a playlist with nothing in it has no player")
 	}
 }
