@@ -38,6 +38,7 @@ func (s *Server) backrefs(t *schema.Type, rec *store.Record) (string, []string) 
 			"id":    id,
 			"level": 2, // a section of the page, under its h1
 		}, "", nil)
+		props["allLabel"] = "View all " + strings.ToLower(schema.Plural(u.Name))
 		delete(props, "summary") // the template says "Nothing here yet." when empty
 		b.WriteString(string(s.component(collectionComponent, props)))
 		keys = append(keys, relate.PointsHere+":"+u.Name+"."+f)
