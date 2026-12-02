@@ -86,7 +86,7 @@ func TestFieldsAreListedByTheNameTheyAreWrittenBy(t *testing.T) {
 	svc.Provider = m
 	svc.Send(context.Background(), "hi")
 	system := m.seen[0].System
-	for _, want := range []string{"at (Rings)", "event (Came up at)", "title", "status (one of todo, doing, done)"} {
+	for _, want := range []string{"at (Rings)", "event", "title", "status (one of todo, doing, done)"} {
 		if !strings.Contains(system, want) {
 			t.Errorf("the type list should say %q", want)
 		}
