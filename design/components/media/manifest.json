@@ -1,6 +1,6 @@
 {
   "name": "media",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "A recording, heard or seen, with its words. It has a player with text-labelled controls, a Download link, and its transcript under it, each line leading to the moment it was said. A video shows its transcript as captions too.",
   "icon": "♪",
   "use": {
@@ -154,6 +154,7 @@
           }
         }
       },
+      "skip": {"type": "integer", "minimum": 1, "description": "For music: seconds left out at the start, such as talking before the song. Playing begins after them; seeking back still reaches them."},
       "album": {"type": "string", "description": "For music: the album's name, over its tracks."},
       "tracks": {
         "type": "array",
@@ -166,6 +167,7 @@
             "title": {"type": "string", "minLength": 1},
             "href": {"type": "string", "description": "The track's own page, where the link goes without a script."},
             "src": {"type": "string", "description": "Its sound."},
+            "skip": {"type": "integer", "minimum": 1, "description": "Seconds left out at its start."},
             "type": {"type": "string"},
             "current": {"type": "boolean", "default": false, "description": "The one this player holds."}
           }
