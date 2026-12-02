@@ -79,7 +79,8 @@ func (s *Service) listen() {
 // records. An undo sets nothing off: it puts things back as they were,
 // after the actions they set off had run, and a note joined to the
 // piece after it, put back, was sorted again and could be joined again.
-func (s *Service) heard(_ string, c records.Change) {
+func (s *Service) heard(actor string, c records.Change) {
+	s.learn(actor, c) // learn.go: what is done again and again
 	for _, op := range c.Ops {
 		t, ok := s.Store.Types().Get(op.Type)
 		if !ok {
