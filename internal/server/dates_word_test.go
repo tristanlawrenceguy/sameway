@@ -33,20 +33,20 @@ func TestOverdueIsOneWordEverywhere(t *testing.T) {
 }
 
 // What a dealing with a person says is named for a person: With Ana
-// Silva, not Person Ana Silva; its kind is its Type, the word a reminder
+// Silva, not Person Ana Silva; its kind is its Kind, the word a reminder
 // uses for the same thing.
-func TestInteractionSaysWithAndType(t *testing.T) {
+func TestInteractionSaysWithAndKind(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 	p, _ := a.Store.Create("person", map[string]any{"name": "Ana Silva"})
 	rec, _ := a.Store.Create("interaction", map[string]any{"summary": "Talked about the trip", "person": p.ID, "kind": "call", "at": time.Now().AddDate(0, 0, -1).Format(time.RFC3339)})
 	page := get(t, h, "/t/interaction/"+rec.ID).Body.String()
-	for _, want := range []string{"With <bdi>Ana Silva</bdi>", "<dt>With</dt>", "<dt>Type</dt>"} {
+	for _, want := range []string{"With <bdi>Ana Silva</bdi>", "<dt>With</dt>", "<dt>Kind</dt>"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page says %s: %s", want, truncate(page))
 		}
 	}
-	for _, not := range []string{"Person <bdi>Ana Silva", "<dt>Person</dt>", "<dt>Kind</dt>"} {
+	for _, not := range []string{"Person <bdi>Ana Silva", "<dt>Person</dt>", "<dt>Type</dt>"} {
 		if strings.Contains(page, not) {
 			t.Errorf("the page does not say %s", not)
 		}
