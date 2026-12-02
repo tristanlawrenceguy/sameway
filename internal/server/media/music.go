@@ -49,6 +49,9 @@ func (s *Service) keepSong(id, name, path string) bool {
 	if song.Track > 0 {
 		fields["track"] = song.Track
 	}
+	if song.Disc > 0 {
+		fields["disc"] = song.Disc
+	}
 	if rec, err := s.app.Store.Get(records.FileType, id); err == nil && song.Title != "" && rec.Fields["title"] == strings.TrimSuffix(name, filepath.Ext(name)) {
 		fields["title"] = song.Title // only while it is still the file's name
 	}
@@ -80,6 +83,9 @@ func (s *Service) albumOf(rec *store.Record) []any {
 		return nil
 	}
 	sort.SliceStable(on, func(i, j int) bool {
+		if a, b := numberOf(on[i], "disc", 1), numberOf(on[j], "disc", 1); a != b {
+			return a < b // a second disc's tracks after the first's
+		}
 		a, b := trackOf(on[i]), trackOf(on[j])
 		if a != b {
 			return a < b
@@ -96,6 +102,9 @@ func tracksOf(on []*store.Record, current string) []any {
 	for _, r := range on {
 		name, _ := r.Fields["name"].(string)
 		track := map[string]any{"title": titleOf(r), "href": relate.Page(records.FileType, r.ID), "src": "/files/" + r.ID, "type": convert.MediaType(name, "audio")}
+		if skip := numberOf(r, "skip", 0); skip > 0 {
+			track["skip"] = skip
+		}
 		if r.ID == current {
 			track["current"] = true
 		}
@@ -131,8 +140,12 @@ func (s *Service) PlaylistExtras(rec *store.Record) string {
 func titleOf(r *store.Record) string { t, _ := r.Fields["title"].(string); return t }
 
 // trackOf is where on its album a track is; one that does not say comes last.
-func trackOf(r *store.Record) int64 {
-	switch n := r.Fields["track"].(type) {
+func trackOf(r *store.Record) int64 { return numberOf(r, "track", 1<<30) }
+
+// numberOf is a whole number a file's field holds, or none when it holds
+// nothing above zero.
+func numberOf(r *store.Record, field string, none int64) int64 {
+	switch n := r.Fields[field].(type) {
 	case int64:
 		if n > 0 {
 			return n
@@ -142,5 +155,5 @@ func trackOf(r *store.Record) int64 {
 			return int64(n)
 		}
 	}
-	return 1 << 30
+	return none
 }

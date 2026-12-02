@@ -174,7 +174,7 @@
       fig.querySelector(".sw-media__title").textContent = title;
       play.lastChild.textContent = " " + title;
       seek.setAttribute("aria-label", "Where in " + title);
-      if (get) { get.href = src; get.lastChild.textContent = " " + title; }
+      if (get) { get.href = src.split("#")[0]; get.lastChild.textContent = " " + title; }
       cues.forEach(function (c) { c.removeAttribute("aria-current"); });
       cues = []; // the words under the player are the first track's
       media.src = src;
