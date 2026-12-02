@@ -14,7 +14,7 @@ import (
 func TestACalendarAndAListGoOutAsTheyAreShown(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
-	a.Store.Create("task", map[string]any{"title": "Dig the pond", "due": "2026-12-01T00:00:00Z"})
+	a.Store.Create("task", map[string]any{"title": "Dig the pond", "due": "2027-01-01T00:00:00Z"})
 	a.Store.Create("event", map[string]any{"title": "Harvest fair", "starts": "2026-10-12T00:00:00Z"})
 	a.Store.Create("reminder", map[string]any{"title": "Water the beans", "at": "2026-10-02T07:00:00Z"})
 	ics := get(t, h, "/export/all.ics").Body.String()

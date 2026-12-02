@@ -115,8 +115,18 @@ func kindOf(e *store.Record) logChoice {
 // compound names with words ending in "ss" may appear singular because
 // the general Plural function treats any string ending in "s" as already plural.
 func targetLabel(target string) string {
+	// Strip display-ending suffixes so the label is what a person says.
+	isTemplate := strings.HasSuffix(target, "_template")
+	if isTemplate {
+		target = strings.TrimSuffix(target, "_template")
+	}
 	w := schema.Words(target)
 	p := schema.Plural(w)
+	// Template types use sentence case (capitalize first word only), matching
+	// the list page heading; other types keep Title Case via DisplayName.
+	if isTemplate {
+		return capitalize(p)
+	}
 	return schema.DisplayName(p)
 }
 

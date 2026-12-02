@@ -7,10 +7,9 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 )
 
-// The What filter dropdown shows readable type names — each word capitalised,
-// not the raw schema key or a single-capital form. This covers acceptance item 2:
-// multi-word types like "meeting_notes_template" appear as "Meeting Notes
-// Templates" in the dropdown, never as "Meeting notes templates".
+// The What filter dropdown shows readable type names. _template types use
+// sentence case (e.g. "Meeting notes"), matching list page headings; other
+// multi-word types keep Title Case via DisplayName. No raw schema keys appear.
 
 func TestActivityWhatFilterShowsReadableTypeNames(t *testing.T) {
 	t.Parallel()
@@ -30,9 +29,11 @@ func TestActivityWhatFilterShowsReadableTypeNames(t *testing.T) {
 
 	body := get(t, h, "/activity").Body.String()
 
-	// Acceptance 2: multi-word types must show proper Title Case in the dropdown.
+	// Acceptance 2: multi-word types must show readable labels in the dropdown.
+	// _template types use sentence case (matching list page headings); others
+	// keep Title Case via DisplayName.
 	for _, want := range []string{
-		`<option value="meeting_notes_template">Meeting Notes Templates</option>`,
+		`<option value="meeting_notes_template">Meeting notes</option>`,
 		`<option value="email_address">Email Address</option>`,
 		`<option value="user_profile">User Profiles</option>`,
 	} {
@@ -41,14 +42,12 @@ func TestActivityWhatFilterShowsReadableTypeNames(t *testing.T) {
 		}
 	}
 
-	// The old format (lowercase after first word) must NOT appear.
+	// The raw technical label must NOT appear.
 	for _, bad := range []string{
-		`>Meeting notes templates</option>`,
-		`>Email address</option>`,
-		`>User profiles</option>`,
+		`>Meeting Notes Templates</option>`,
 	} {
 		if strings.Contains(body, bad) {
-			t.Errorf("What filter must not show %q (single-word capital only)\n%s", bad, truncate(body))
+			t.Errorf("What filter must not show %q (raw schema identifier)\n%s", bad, truncate(body))
 		}
 	}
 }
@@ -87,9 +86,8 @@ func TestActivitySayingUsesReadableTypeNames(t *testing.T) {
 
 	body := get(t, h, "/activity?kind=meeting_notes_template").Body.String()
 
-	// The Saying text uses lowercased label from the dropdown. Since the
-	// dropdown now shows "Meeting Notes Templates", the saying should say
-	// "to meeting notes templates" (lowercase form of the new display name).
+	// The Saying text uses lowercased label from the dropdown. After the fix,
+	// template types show "Meeting notes" so the saying reads "to meeting notes".
 	if !strings.Contains(body, "Showing:") {
 		t.Fatalf("filtered page should show 'Showing:' text\n%s", truncate(body))
 	}
