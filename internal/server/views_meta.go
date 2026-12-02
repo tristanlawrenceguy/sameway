@@ -177,7 +177,7 @@ func (s *Server) from(r *http.Request, t *schema.Type, rec *store.Record) string
 		return ""
 	}
 	if w := s.app.Chat.For(records.VisitorOf(r.Context())).Writers().Of(t.Name, rec); w.Outside {
-		words := stripAgent(w.Words)
+		words := stripRoles(w.Words)
 		if words == "" {
 			return ""
 		}
@@ -186,13 +186,16 @@ func (s *Server) from(r *http.Request, t *schema.Type, rec *store.Record) string
 	return ""
 }
 
-// stripAgent removes any attribution entry that contains "an agent" from the
-// joined provenance string, so pages read naturally without machine language.
-func stripAgent(s string) string {
+// stripRoles removes any attribution entry that contains an internal role
+// identifier ("the assistant", "an agent", "the owner") from the joined
+// provenance string, so pages read naturally without machine language.
+func stripRoles(s string) string {
 	parts := strings.Split(s, ", then ")
 	var kept []string
 	for _, p := range parts {
-		if !strings.Contains(p, "an agent") {
+		if !strings.Contains(p, "the assistant") &&
+			!strings.Contains(p, "an agent") &&
+			!strings.Contains(p, "the owner") {
 			kept = append(kept, p)
 		}
 	}
