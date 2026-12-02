@@ -36,7 +36,7 @@ row and a person can compare rows by looking down a column
    record holds, for its glance and its page alike: a reference the
    schema marks `listed: true` puts its records in the one it points at,
    which counts them here and lists them on its page under their own
-   heading. The starter marks a task's project, a task's Came up at (the
+   heading. The starter marks a task's project, a task's Event (the
    meeting) and an interaction's person; any other reference (a task's
    For) says who it concerns, not what it is in. An entry's habit is not
    marked: a habit's page says its entries by its tracker, its row and
