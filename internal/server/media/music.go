@@ -1,6 +1,7 @@
 package media
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -85,16 +86,46 @@ func (s *Service) albumOf(rec *store.Record) []any {
 		}
 		return strings.ToLower(titleOf(on[i])) < strings.ToLower(titleOf(on[j]))
 	})
+	return tracksOf(on, rec.ID)
+}
+
+// tracksOf is tracks as the media component lists them, the one the
+// player holds marked.
+func tracksOf(on []*store.Record, current string) []any {
 	out := make([]any, 0, len(on))
 	for _, r := range on {
 		name, _ := r.Fields["name"].(string)
 		track := map[string]any{"title": titleOf(r), "href": relate.Page(records.FileType, r.ID), "src": "/files/" + r.ID, "type": convert.MediaType(name, "audio")}
-		if r.ID == rec.ID {
+		if r.ID == current {
 			track["current"] = true
 		}
 		out = append(out, track)
 	}
 	return out
+}
+
+// PlaylistExtras is a playlist's page playing it: the player holds its
+// first track, with every track under it in the playlist's order, and
+// goes on to the next as an album does. A track whose file is gone, or
+// is no sound, is left out.
+func (s *Service) PlaylistExtras(rec *store.Record) string {
+	ids, _ := rec.Fields["tracks"].([]any)
+	var on []*store.Record
+	for _, id := range ids {
+		if r, err := s.app.Store.Get(records.FileType, fmt.Sprint(id)); err == nil && r.Fields["kind"] == "audio" {
+			on = append(on, r)
+		}
+	}
+	if len(on) == 0 {
+		return ""
+	}
+	props := s.recordingOf(on[0])
+	delete(props, "cues") // a playlist's page is for playing; a track's words are on its own page
+	delete(props, "downloads")
+	delete(props, "about") // the first track's alone, and stale once the next plays
+	props["id"], props["none"] = "playlist-"+rec.ID, "Each track's words are on its own page."
+	props["tracks"], props["album"] = tracksOf(on, on[0].ID), titleOf(rec)
+	return string(s.Component("media", props))
 }
 
 func titleOf(r *store.Record) string { t, _ := r.Fields["title"].(string); return t }

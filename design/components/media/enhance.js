@@ -133,7 +133,9 @@
     media.addEventListener("error", cannot);
     var sources = media.querySelectorAll("source");
     if (sources.length) sources[sources.length - 1].addEventListener("error", cannot);
-    if (media.error || media.networkState === 3) cannot();
+    // Asked a moment later: a player just put on the page has no source
+    // yet for an instant, which is not one that failed.
+    setTimeout(function () { if (media.error || media.networkState === 3) cannot(); }, 0);
     play.addEventListener("click", function () { if (media.paused) start(); else media.pause(); });
     back.addEventListener("click", function () { to(media.currentTime - 15); });
     fwd.addEventListener("click", function () { to(media.currentTime + 30); });
