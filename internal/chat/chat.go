@@ -72,6 +72,10 @@ type Service struct {
 	// Tailscale network, as this workspace: how it asks someone else's
 	// Sameway (ask_someone.go). nil, or answering nil, where it is not on one.
 	Reach func() *http.Client
+	// KeepLink asks for the file at a web address and keeps it, answering
+	// its name once the site has said what it is; set by the server
+	// (media/link.go), nil when there is none.
+	KeepLink func(link string) (name string, err error)
 	// Published says which content types the internet may read just now,
 	// set by the server: what the assistant reaches for a visitor from the
 	// internet (reach.go). nil is none.

@@ -7,7 +7,8 @@
 // bar that says where it is in words. The transcript's times play from
 // their line, and the line being heard is marked, never announced and
 // never scrolled to. Nothing plays by itself, one recording pauses when
-// another starts, and one this browser cannot play says so.
+// another starts, and one this browser cannot play says so. An album's
+// tracks play here one after another, once someone has started one.
 (function () {
   "use strict";
   function clock(s) {
@@ -160,6 +161,30 @@
         to(parseFloat(c.getAttribute("data-start")) || 0);
         start();
       });
+    });
+    // An album's tracks play here: a press plays that one, and when one
+    // ends the next does, the album someone pressed play on going on.
+    var tracks = Array.prototype.slice.call(fig.querySelectorAll(".sw-media__track"));
+    function track(li) {
+      var a = li.querySelector("a"), src = a.getAttribute("data-src"), get = fig.querySelector(".sw-media__about a[download]");
+      tracks.forEach(function (t) { if (t === li) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current"); });
+      title = a.textContent;
+      fig.querySelector(".sw-media__title").textContent = title;
+      play.lastChild.textContent = " " + title;
+      seek.setAttribute("aria-label", "Where in " + title);
+      if (get) { get.href = src; get.lastChild.textContent = " " + title; }
+      cues.forEach(function (c) { c.removeAttribute("aria-current"); });
+      cues = []; // the words under the player are the first track's
+      media.src = src;
+      media.load();
+      start();
+    }
+    tracks.forEach(function (li) {
+      li.querySelector("a").addEventListener("click", function (e) { e.preventDefault(); track(li); });
+    });
+    media.addEventListener("ended", function () {
+      var i = tracks.findIndex(function (t) { return t.getAttribute("aria-current") === "true"; });
+      if (i >= 0 && i + 1 < tracks.length) track(tracks[i + 1]);
     });
     // Opened at a line of the transcript (a meeting's decision links to
     // where it was said): the player is set there, to play from it.

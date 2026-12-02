@@ -1,6 +1,6 @@
 {
   "name": "media",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "A recording, heard or seen, with its words. It has a player with text-labelled controls, a Download link, and its transcript under it, each line leading to the moment it was said. A video shows its transcript as captions too.",
   "icon": "♪",
   "use": {
@@ -153,6 +153,23 @@
             }
           }
         }
+      },
+      "album": {"type": "string", "description": "For music: the album's name, over its tracks."},
+      "tracks": {
+        "type": "array",
+        "description": "For music: the tracks of its album, in order. Pressing one plays it here, and when one ends the next plays.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "href", "src"],
+          "properties": {
+            "title": {"type": "string", "minLength": 1},
+            "href": {"type": "string", "description": "The track's own page, where the link goes without a script."},
+            "src": {"type": "string", "description": "Its sound."},
+            "type": {"type": "string"},
+            "current": {"type": "boolean", "default": false, "description": "The one this player holds."}
+          }
+        }
       }
     }
   },
@@ -190,7 +207,7 @@
     ],
     "wcag": {
       "target": "AAA",
-      "notes": "Never plays by itself (1.4.2). The transcript is on the same page, under the player, with who spoke and the sounds that matter (1.2.1). Without a script the browser's own player is there and each line's time is a link into the recording (#t=). With it, the controls are buttons with their words in sight, not only icons (2.5.3), each at least 44 pixels (2.5.5); the seek bar says where it is in words, not a percentage, and while it has focus it moves only when moved, so it is not read out on every tick; starting one recording or video pauses any other on the page, so two never play over each other or a screen reader; one this browser cannot play says so in words, once, just above the Download link, in place of controls that do nothing; the line being heard is marked by a border and bold type as well as colour (1.4.1), is never announced, and the page is never scrolled to it. Nothing moves: no waveform. Writing a recording down happens on the computer that hosts the workspace; the press that gets speech-to-text says how much it downloads, from where, and that recordings never leave, and nothing is downloaded without it. A video's transcript is also its captions, a WebVTT track shown on the picture and on by default (1.2.2), made from the same text people and the assistant correct, so a correction shows in both."
+      "notes": "Never plays by itself (1.4.2). The transcript is on the same page, under the player, with who spoke and the sounds that matter (1.2.1). Without a script the browser's own player is there and each line's time is a link into the recording (#t=). With it, the controls are buttons with their words in sight, not only icons (2.5.3), each at least 44 pixels (2.5.5); the seek bar says where it is in words, not a percentage, and while it has focus it moves only when moved, so it is not read out on every tick; starting one recording or video pauses any other on the page, so two never play over each other or a screen reader; one this browser cannot play says so in words, once, just above the Download link, in place of controls that do nothing; the line being heard is marked by a border and bold type as well as colour (1.4.1), is never announced, and the page is never scrolled to it. An album's tracks are an ordered list of links under the player: each goes to its track's page without a script, and with it plays here; when a track someone started ends, the next plays, which is the album they pressed play on going on, and Pause stops it; the track playing is marked by a border and bold type and aria-current, and its name is the player's. Nothing moves: no waveform. Writing a recording down happens on the computer that hosts the workspace; the press that gets speech-to-text says how much it downloads, from where, and that recordings never leave, and nothing is downloaded without it. A video's transcript is also its captions, a WebVTT track shown on the picture and on by default (1.2.2), made from the same text people and the assistant correct, so a correction shows in both."
     }
   },
   "machine": {
@@ -203,6 +220,7 @@
     {"name": "untranscribed", "props": {"id": "memo", "title": "Voice memo", "src": "/files/r2", "type": "audio/webm", "about": "WEBM · 480 KB", "none": "No transcript yet. Until there is one, someone who cannot hear it gets only its title."}, "file": "examples/untranscribed.html"},
     {"name": "offer", "props": {"id": "memo2", "title": "Voice memo", "src": "/files/r3", "type": "audio/mp4", "about": "M4A · 1 MB", "get": {"action": "/speech/get", "size": "155 MB"}}, "file": "examples/offer.html"},
     {"name": "ready", "props": {"id": "memo3", "title": "Voice memo", "src": "/files/r4", "type": "audio/mp4", "about": "M4A · 1 MB", "make": {"action": "/files/r4/transcribe"}}, "file": "examples/ready.html"},
-    {"name": "video", "props": {"id": "talk", "kind": "video", "title": "Garden talk", "src": "/files/v1", "type": "video/mp4", "about": "MP4 · 48 MB", "captions": "/files/v1/captions.vtt", "cues": [{"start": "0.00", "at": "0:00", "said": "0 seconds", "text": "Welcome to the garden."}, {"start": "3.00", "at": "0:03", "said": "3 seconds", "text": "Today, the pond."}]}, "file": "examples/video.html"}
+    {"name": "video", "props": {"id": "talk", "kind": "video", "title": "Garden talk", "src": "/files/v1", "type": "video/mp4", "about": "MP4 · 48 MB", "captions": "/files/v1/captions.vtt", "cues": [{"start": "0.00", "at": "0:00", "said": "0 seconds", "text": "Welcome to the garden."}, {"start": "3.00", "at": "0:03", "said": "3 seconds", "text": "Today, the pond."}]}, "file": "examples/video.html"},
+    {"name": "album", "props": {"id": "song", "title": "Low Tide", "src": "/files/t2", "type": "audio/flac", "about": "Mara Ellison · FLAC · 44.1 kHz, 16 bit · 31 MB", "album": "Harbour Songs", "none": "No words for it yet.", "tracks": [{"title": "First Light", "href": "/t/file/t1", "src": "/files/t1", "type": "audio/flac"}, {"title": "Low Tide", "href": "/t/file/t2", "src": "/files/t2", "type": "audio/flac", "current": true}, {"title": "The Ferry Home", "href": "/t/file/t3", "src": "/files/t3", "type": "audio/flac"}]}, "file": "examples/album.html"}
   ]
 }

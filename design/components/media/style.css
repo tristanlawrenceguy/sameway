@@ -28,6 +28,15 @@
 .sw-media__cue:target { border-inline-start-color: var(--sw-color-accent); }
 .sw-media__cue[aria-current="true"] { border-inline-start-color: var(--sw-color-accent); font-weight: 600; }
 @media (forced-colors: active) { .sw-media__cue[aria-current="true"] { border-inline-start-color: CanvasText; } }
+/* An album's tracks under the player: the one playing has a border and
+   bold type, not colour alone. */
+.sw-media__album { display: flex; flex-direction: column; gap: var(--sw-space-2); }
+.sw-media__album-name { margin: 0; font-weight: 600; }
+.sw-media__tracks { margin: 0; padding-inline-start: var(--sw-space-6); }
+.sw-media__track { padding-inline-start: var(--sw-space-2); border-inline-start: 4px solid transparent; }
+.sw-media__track a { min-height: var(--sw-size-target); display: inline-flex; align-items: center; }
+.sw-media__track[aria-current="true"] { border-inline-start-color: var(--sw-color-accent); font-weight: 600; }
+@media (forced-colors: active) { .sw-media__track[aria-current="true"] { border-inline-start-color: CanvasText; } }
 /* Writing it down: the press, and what the page's script is doing. */
 .sw-media__make, .sw-media__get { display: flex; flex-wrap: wrap; gap: var(--sw-space-2); align-items: center; margin: 0; }
 .sw-media__why { margin: 0; flex-basis: 100%; }
