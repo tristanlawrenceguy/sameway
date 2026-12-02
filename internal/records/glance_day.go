@@ -29,6 +29,16 @@ func dayGlance(t *schema.Type, rec *store.Record, done bool, now time.Time, h24 
 			text = name + " " + afterLabel(words)
 		}
 		passed := dayPassed(v, now)
+		// For reminders, use human-readable labels on their at field.
+		if t.Name == "reminder" && f.Name == "at" {
+			if passed {
+				name = "" // past: no prefix needed; state badge says "Last triggered"
+				text = afterLabel(words)
+			} else {
+				name = "Next trigger"
+				text = name + " " + afterLabel(words)
+			}
+		}
 		switch {
 		case passed && t.DoneField() != nil && !done:
 			// Late is said in words, not only in amber (WCAG 1.4.1). A row

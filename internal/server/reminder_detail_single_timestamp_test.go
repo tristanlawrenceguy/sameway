@@ -16,7 +16,7 @@ func TestReminderDetailHasExactlyOneTimestamp(t *testing.T) {
 
 	rec, err := a.Store.Create("reminder", map[string]any{
 		"title": "Mum's morning medicine",
-		"at":    "2026-10-09T08:16:00Z",
+		"at":    "2027-06-15T08:16:00Z",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -59,22 +59,22 @@ func TestReminderDetailHasExactlyOneTimestamp(t *testing.T) {
 		t.Errorf("reminder detail page must not contain a sw-detail__when span (duplicate timestamp); lede: %s", lede)
 	}
 
-	// Acceptance item 2: the single time text is human-readable with "Rings" label.
-	if !strings.Contains(lede, ">Rings") {
-		t.Errorf("reminder detail lede should show the \"Rings\" badge; got: %s", lede)
+	// Acceptance item 2: future trigger uses "Next trigger" instead of machine-language "(rings …)".
+	if !strings.Contains(lede, ">Next trigger") {
+		t.Errorf("reminder detail lede should show \"Next trigger\" as the glance chip; got:\n%s", lede)
 	}
 }
 
 // TestReminderDetailLedeShowsRingTime asserts that the single remaining timestamp
-// on a reminder detail page is the "Rings …" chip with its full text (e.g.
-// "today at 8:16am"), confirming format preservation from acceptance item 3.
+// on a reminder detail page uses "Next trigger" instead of machine-language "(rings …)",
+// confirming the label swap from acceptance item 2.
 func TestReminderDetailLedeShowsRingTime(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 
 	rec, err := a.Store.Create("reminder", map[string]any{
 		"title": "Take medicine",
-		"at":    "2026-10-09T08:16:00Z",
+		"at":    "2027-06-15T08:16:00Z",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -83,9 +83,9 @@ func TestReminderDetailLedeShowsRingTime(t *testing.T) {
 	page := get(t, h, "/t/reminder/"+rec.ID).Body.String()
 	lede := extractLede(page)
 
-	// The glance chip must contain the "Rings" label text.
-	if !strings.Contains(lede, ">Rings") {
-		t.Errorf("reminder detail lede should show \"Rings\" from the glance chip; got: %s", lede)
+	// The glance chip must contain the "Next trigger" label text.
+	if !strings.Contains(lede, ">Next trigger") {
+		t.Errorf("reminder detail lede should show \"Next trigger\" from the glance chip; got:\n%s", lede)
 	}
 
 	// It must have a datetime attribute on the <time> element for accessibility.

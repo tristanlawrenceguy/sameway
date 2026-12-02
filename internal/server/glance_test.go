@@ -127,7 +127,7 @@ func TestEveryProvidedTypeSaysItsGlance(t *testing.T) {
 		{"task", map[string]any{"title": "Buy paint", "status": "doing", "due": tomorrow + " 14:00"}, "Doing · Due tomorrow at " + when.Clock(time.Date(1, 1, 1, 14, 0, 0, 0, time.UTC), false)},
 		{"note", map[string]any{"title": "Seeds", "status": "published", "pinned": true}, "Published · Pinned"},
 		{"event", map[string]any{"title": "Standup", "starts": tomorrow}, "Starts tomorrow"},
-		{"reminder", map[string]any{"title": "Call", "at": tomorrow + " 07:00"}, "Rings tomorrow at " + when.Clock(time.Date(1, 1, 1, 7, 0, 0, 0, time.UTC), false)},
+		{"reminder", map[string]any{"title": "Call", "at": tomorrow + " 07:00"}, "Next trigger tomorrow at " + when.Clock(time.Date(1, 1, 1, 7, 0, 0, 0, time.UTC), false)},
 		{"interaction", map[string]any{"summary": "Lunch", "at": tomorrow + " 13:00"}, "Happened tomorrow at " + when.Clock(time.Date(1, 1, 1, 13, 0, 0, 0, time.UTC), false)},
 		{"project", map[string]any{"title": "House", "status": "done"}, "Done"},
 		{"project", map[string]any{"title": "Garden"}, ""},
@@ -207,11 +207,11 @@ func TestFiredReminderRowBadgeHasStatusLabel(t *testing.T) {
 	}), http.StatusCreated)
 
 	body := get(t, h, "/t/reminder").Body.String()
-	if !strings.Contains(body, ">Rang</span>") {
-		t.Errorf("fired reminder row should show the \"Rang\" badge in meta; page:\n%s", body)
+	if !strings.Contains(body, ">Last triggered</span>") {
+		t.Errorf("fired reminder row should show \"Last triggered\" as the badge in meta; got \"Rang\":\n%s", body)
 	}
-	if strings.Contains(around(body, "Rang"), "Status:") {
-		t.Errorf("row badge must not carry a raw \"Status:\" label before the value; found near Rang: %s", around(body, "Rang"))
+	if strings.Contains(around(body, "Last triggered"), "Status:") {
+		t.Errorf("row badge must not carry a raw \"Status:\" label before the value; found near Last triggered: %s", around(body, "Last triggered"))
 	}
 }
 

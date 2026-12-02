@@ -22,11 +22,11 @@ func TestReminderListRowHasNoStatusLabelPrefix(t *testing.T) {
 	body := get(t, h, "/t/reminder").Body.String()
 
 	// The row must show a visible badge with the state value.
-	if !strings.Contains(body, ">Rang</span>") {
-		t.Errorf("fired reminder row should show the \"Rang\" badge; page:\n%s", body)
+	if !strings.Contains(body, ">Last triggered</span>") {
+		t.Errorf("fired reminder row should show \"Last triggered\" as the state badge; got \"Rang\":\n%s", body)
 	}
 	// No raw schema field name prefix before the badge.
-	if strings.Contains(body, "Status: Rang") {
-		t.Errorf("reminder list row must not show \"Status:\" before the badge; found near Rang: %s", around(body, "Rang"))
+	if strings.Contains(body, "Status: Last triggered") {
+		t.Errorf("reminder list row must not show \"Status:\" before the badge; found near Last triggered: %s", around(body, "Last triggered"))
 	}
 }
