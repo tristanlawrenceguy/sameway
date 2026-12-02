@@ -7,9 +7,11 @@ import (
 
 	"golang.org/x/net/html"
 
+	"github.com/tristanlawrenceguy/sameway/internal/app"
 	"github.com/tristanlawrenceguy/sameway/internal/llm"
 	"github.com/tristanlawrenceguy/sameway/internal/render/htmltest"
 	"github.com/tristanlawrenceguy/sameway/internal/server/servertest"
+	"github.com/tristanlawrenceguy/sameway/internal/store"
 )
 
 // scripted is a model that answers with a fixed sequence of responses.
@@ -82,3 +84,13 @@ var (
 	apiAs         = servertest.Headed
 	newestEntry   = servertest.NewestEntry
 )
+
+// findRecords queries all records of a given type and returns them.
+func findRecords(t *testing.T, a *app.App, typeName string) []*store.Record {
+	t.Helper()
+	recs, err := a.Store.List(typeName, store.ListOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return recs
+}
