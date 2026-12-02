@@ -17,7 +17,7 @@ import (
 // Song is what a music file's tags say; what one does not say is empty.
 type Song struct {
 	Title, Artist, Album, Lyrics string
-	Track                        int
+	Track, Disc                  int
 }
 
 // SongOf reads a sound file's tags. ok is false when it has none that say
@@ -37,6 +37,7 @@ func SongOf(r io.ReadSeeker) (s Song, ok bool) {
 		s.Artist = oneLine(m.AlbumArtist())
 	}
 	s.Track, _ = m.Track()
+	s.Disc, _ = m.Disc()
 	return s, s.Artist != "" || s.Album != ""
 }
 

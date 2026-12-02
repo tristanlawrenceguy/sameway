@@ -76,6 +76,9 @@ func (s *Service) recordingOf(rec *store.Record) map[string]any {
 		about = artist + " · " + about
 	}
 	props["about"] = about
+	if skip := numberOf(rec, "skip", 0); skip > 0 && kind == "audio" {
+		props["skip"] = skip // music.go
+	}
 	if tracks := s.albumOf(rec); tracks != nil { // music.go
 		props["tracks"], props["album"] = tracks, rec.Fields["album"]
 	}

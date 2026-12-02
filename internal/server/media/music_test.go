@@ -124,3 +124,41 @@ func TestAPlaylistPlaysItsTracksInItsOwnOrder(t *testing.T) {
 		t.Error("a playlist with nothing in it has no player")
 	}
 }
+
+// A second disc's tracks come after the first's, though both count from
+// one; and a track told to skip its start begins after it, on its own
+// page, on its album and in a playlist, while its download is the whole
+// file.
+func TestDiscsKeepTheirOrderAndATrackSkipsItsStart(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+	add := func(name, content string) string {
+		t.Helper()
+		body, ct := multipartFile(t, name, content, nil)
+		res := do(t, h, http.MethodPost, "/t/file/upload", body, ct)
+		wantStatus(t, res, http.StatusSeeOther)
+		return strings.TrimPrefix(res.Header().Get("Location"), "/t/file/")
+	}
+	late := add("b1.flac", flac("TITLE=Encore", "ARTIST=Mara Ellison", "ALBUM=Live", "TRACKNUMBER=1", "DISCNUMBER=2"))
+	first := add("a1.flac", flac("TITLE=Opening", "ARTIST=Mara Ellison", "ALBUM=Live", "TRACKNUMBER=1"))
+	second := add("a2.flac", flac("TITLE=Second", "ARTIST=Mara Ellison", "ALBUM=Live", "TRACKNUMBER=2"))
+	if _, _, err := records.Write(a.Store, "updated", "file", late, map[string]any{"skip": 40}); err != nil {
+		t.Fatal(err)
+	}
+	page := get(t, h, "/t/file/"+late).Body.String()
+	for _, want := range []string{`<source src="/files/` + late + `#t=40"`, `href="/files/` + late + `" download`, `data-src="/files/` + late + `#t=40"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the track's page should have %s\n%s", want, page)
+		}
+	}
+	if i, j, k := strings.Index(page, `data-src="/files/`+first), strings.Index(page, `data-src="/files/`+second), strings.Index(page, `data-src="/files/`+late); !(i >= 0 && i < j && j < k) {
+		t.Errorf("the second disc comes after the first: %d %d %d", i, j, k)
+	}
+	list, _, err := records.Write(a.Store, "created", "playlist", "", map[string]any{"title": "Evening", "tracks": []any{late, first}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := get(t, h, "/t/playlist/"+list.ID).Body.String(); !strings.Contains(page, `<source src="/files/`+late+`#t=40"`) || strings.Contains(page, `/files/`+first+`#t`) {
+		t.Errorf("a playlist skips the same start, and only that track's\n%s", page)
+	}
+}
