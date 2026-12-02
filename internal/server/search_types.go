@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/tristanlawrenceguy/sameway/internal/records"
+	"github.com/tristanlawrenceguy/sameway/internal/render"
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
 	"github.com/tristanlawrenceguy/sameway/internal/search"
 )
@@ -136,6 +137,62 @@ func (s *Server) apiSearch(w http.ResponseWriter, r *http.Request) {
 		out["next"] = "/api/search?" + v.Encode()
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// snippetHTML merges link spans and mark spans into one HTML string: search
+// hits are wrapped in <mark>, internal paths and URLs become clickable links.
+// When a mark falls inside a link the mark goes around the whole anchor tag so
+// matched words stand out whether or not they are also links.
+func (s *Server) snippetHTML(snippetText string, words []string) template.HTML {
+	linkSpans := render.FindLinkSpans(snippetText, s.linkTitle)
+	markSpans := search.Spans(snippetText, words)
+
+	// Build a combined list of ranges sorted by start position.
+	type span struct {
+		start, end int
+		html       string
+	}
+	var spans []span
+	for _, ls := range linkSpans {
+		spans = append(spans, span{ls.Start, ls.End, `<a class="sw-link" href="` + template.HTMLEscapeString(ls.Href) + `">` + template.HTMLEscapeString(ls.Display) + `</a>`})
+	}
+	for _, ms := range markSpans {
+		spans = append(spans, span{ms[0], ms[1], `<mark class="sw-search__hit">` + template.HTMLEscapeString(snippetText[ms[0]:ms[1]]) + `</mark>`})
+	}
+
+	sort.SliceStable(spans, func(i, j int) bool { return spans[i].start < spans[j].start })
+
+	// Merge overlapping ranges: marks inside links wrap the whole link.
+	var merged []span
+	for _, sp := range spans {
+		if len(merged) > 0 && sp.start < merged[len(merged)-1].end && sp.end <= merged[len(merged)-1].end {
+			// mark inside an existing span — wrap it around the whole thing.
+			old := merged[len(merged)-1]
+			merged[len(merged)-1] = span{old.start, old.end, `<mark class="sw-search__hit">` + old.html + `</mark>`}
+			continue
+		}
+		if len(merged) > 0 && sp.start <= merged[len(merged)-1].end {
+			// overlapping — extend the previous span.
+			old := merged[len(merged)-1]
+			end := sp.end
+			if end < old.end {
+				end = old.end
+			}
+			merged[len(merged)-1] = span{old.start, end, old.html + sp.html}
+			continue
+		}
+		merged = append(merged, sp)
+	}
+
+	var buf strings.Builder
+	lastEnd := 0
+	for _, sp := range merged {
+		buf.WriteString(template.HTMLEscapeString(snippetText[lastEnd:sp.start]))
+		buf.WriteString(sp.html)
+		lastEnd = sp.end
+	}
+	buf.WriteString(template.HTMLEscapeString(snippetText[lastEnd:]))
+	return template.HTML(buf.String())
 }
 
 // marked is text with the words searched for marked, so a person sees why
