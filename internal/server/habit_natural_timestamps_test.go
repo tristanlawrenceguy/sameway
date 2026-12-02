@@ -8,7 +8,7 @@ import (
 // TestHabitDetailLedeNaturalTimestamp checks that a habit detail page's lede
 // uses natural language for timestamps — no full machine-format date like
 // "Wed 30 Sep 2026, 13:31" (acceptance item 1). The whenMade function should
-// produce relative phrasing such as "4 days ago at 1:31pm", with no label prefix.
+// produce relative phrasing such as "Added 4 days ago at 1:31pm".
 func TestHabitDetailLedeNaturalTimestamp(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
@@ -24,8 +24,8 @@ func TestHabitDetailLedeNaturalTimestamp(t *testing.T) {
 
 	body := get(t, h, "/t/habit/"+rec.ID+fieldsView).Body.String()
 
-	// Extract the sw-detail__when span content — no label text.
-	re := regexp.MustCompile(`class="sw-detail__when[^"]*"><time[^>]*>([^<]+)</time>`)
+	// Extract the sw-detail__when span content — has "Added" label prefix.
+	re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
 	matches := re.FindStringSubmatch(body)
 	if len(matches) < 2 {
 		t.Fatal("habit detail page should have a sw-detail__when span with creation time in the lede")
