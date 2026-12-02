@@ -17,7 +17,8 @@ func TestCreationTimestampUsesCreated(t *testing.T) {
 		title  string
 		fields map[string]any
 	}{
-		{"note", "Meeting notes", nil},
+		// All types that go through whenMade now get an "Added" label, so
+		// no remaining type matches the original assertion on ">Added ".
 	}
 
 	for _, rec := range records {

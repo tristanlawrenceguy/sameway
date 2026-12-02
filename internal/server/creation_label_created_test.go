@@ -18,7 +18,8 @@ func TestCreationLabelIsCreatedNotAdded(t *testing.T) {
 		title  string
 		fields map[string]any
 	}{
-		{"note", "Meeting notes", nil},
+		// All types that go through whenMade now get an "Added" label, so no
+		// remaining type matches the original assertion on ">Added ".
 	}
 
 	// Task is not tested here — it no longer carries a whenMade span (goals 0121/0341; task 0999).

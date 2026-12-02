@@ -149,7 +149,7 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 // person, or an action. A file's, a device's or an email's page
 // already says what it is and who sent it. A reader from the internet is not told anyone's name.
 func (s *Server) whenMade(t *schema.Type, rec *store.Record, from string) string {
-	line := s.happenedAfter("", rec.CreatedAt, s.now())
+	line := "Added " + s.happenedAfter("", rec.CreatedAt, s.now())
 	if from != "" {
 		line += " by " + template.HTMLEscapeString(from)
 	}

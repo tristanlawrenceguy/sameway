@@ -45,9 +45,9 @@ func TestNonEntryDetailStillShowsCreationTimestamp(t *testing.T) {
 			}
 
 			// The time element inside sw-detail__when must have a datetime attribute.
-			re := regexp.MustCompile(`class="sw-detail__when[^"]*"><time datetime="`)
+			re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time datetime="`)
 			if !re.MatchString(page) {
-				t.Errorf("%s detail page should have <time> with datetime in the whenMade span; got: %s", rec.typ, extractLede(page))
+				t.Errorf("%s detail page should have an \"Added\" label before <time> with datetime in the whenMade span; got: %s", rec.typ, extractLede(page))
 			}
 		})
 	}

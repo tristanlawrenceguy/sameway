@@ -23,10 +23,10 @@ func TestHabitDetailLedeCreationTimeIsLabelled(t *testing.T) {
 
 	page := get(t, h, "/t/habit/"+rec.ID+fieldsView).Body.String()
 
-	re := regexp.MustCompile(`class="sw-detail__when[^"]*"><time[^>]*>([^<]+)</time>`)
+	re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
 	matches := re.FindStringSubmatch(page)
 	if len(matches) < 2 {
-		t.Fatal("habit detail page lede should have a sw-detail__when span with creation time")
+		t.Fatal("habit detail page lede should have a sw-detail__when span with \"Added\" label and creation time")
 	}
 	whenText := matches[1]
 
@@ -43,9 +43,9 @@ func TestAllRecordTypesShowCreatedLabel(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 
-	re := regexp.MustCompile(`class="sw-detail__when[^"]*"><time[^>]*>([^<]+)</time>`)
+	re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
 
-	// A note page should show the creation time without label.
+	// A note page should show the creation time with "Added" label.
 	noteRec, err := a.Store.Create("note", map[string]any{"title": "A note"})
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +56,7 @@ func TestAllRecordTypesShowCreatedLabel(t *testing.T) {
 		t.Fatal("note detail page lede should have a sw-detail__when span with creation time")
 	}
 
-	// An activity entry page should show the creation time without label.
+	// An activity entry page should show the creation time with "Added" label.
 	actRec, err := a.Store.Create("activity", map[string]any{
 		"actor":  "human",
 		"action": "added",
@@ -70,7 +70,7 @@ func TestAllRecordTypesShowCreatedLabel(t *testing.T) {
 		t.Fatal("activity detail page lede should have a sw-detail__when span with creation time")
 	}
 
-	// A message page should show the creation time without label.
+	// A message page should show the creation time with "Added" label.
 	msgRec, err := a.Store.Create("message", map[string]any{
 		"role":    "user",
 		"content": "hello world",
@@ -102,10 +102,10 @@ func TestHabitDetailLedeStillShowsAllInformation(t *testing.T) {
 
 	page := get(t, h, "/t/habit/"+rec.ID+fieldsView).Body.String()
 
-	re := regexp.MustCompile(`class="sw-detail__when[^"]*"><time[^>]*>([^<]+)</time>`)
+	re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
 	matches := re.FindStringSubmatch(page)
 	if len(matches) < 2 {
-		t.Fatal("habit detail should have a sw-detail__when span with creation time")
+		t.Fatal("habit detail should have a sw-detail__when span with \"Added\" label and creation time")
 	}
 
 	// The habit name and settings must still be present.
@@ -144,9 +144,9 @@ func TestHabitDetailLedeNoCadenceBadge(t *testing.T) {
 		t.Error("habit detail page should not show \"Each day\" — it uses the raw cadence enum value instead of plain language")
 	}
 
-	re := regexp.MustCompile(`class="sw-detail__when[^"]*"><time[^>]*>([^<]+)</time>`)
+	re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
 	matches := re.FindStringSubmatch(page)
 	if len(matches) < 2 {
-		t.Fatal("habit detail page lede should have a sw-detail__when span with creation time")
+		t.Fatal("habit detail page lede should have a sw-detail__when span with \"Added\" label and creation time")
 	}
 }
