@@ -11,6 +11,9 @@ func (s *Server) hooks() {
 	s.app.Registry.LinkTitle = s.linkTitle
 	s.app.Chat.Look = s.lookFor
 	s.app.Chat.Picture = s.media.PictureFor
+	s.app.Chat.KeepLink = func(link string) (string, error) { // chat/keep_link.go
+		return s.media.KeepLink(records.Who{Actor: "assistant"}, s.pages(), link)
+	}
 	s.app.Automate.Pictures = s.media.PicturesFor // a photo or a scan of a letter is read when sorted
 	s.app.Chat.Home = s                           // recordings and workspaces; see home.go
 	s.app.Chat.Published = func() map[string]bool { return s.Published().Types }

@@ -114,7 +114,7 @@ func (s *Service) sweep() {
 	}
 	for _, rec := range recs {
 		note, _ := rec.Fields["note"].(string)
-		if isRecording(rec) && rec.Fields["status"] == "ready" && len(s.Heard(rec)) == 0 && !strings.HasPrefix(note, "No speech was heard") {
+		if isRecording(rec) && !isMusic(rec) && rec.Fields["status"] == "ready" && len(s.Heard(rec)) == 0 && !strings.HasPrefix(note, "No speech was heard") {
 			s.writeLater(rec.ID)
 		}
 	}

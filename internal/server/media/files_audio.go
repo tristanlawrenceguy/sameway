@@ -69,7 +69,16 @@ func (s *Service) recordingOf(rec *store.Record) map[string]any {
 	} else if n, ok := rec.Fields["size"].(int); ok && n > 0 {
 		about += " · " + blocks.SizeWords(int64(n))
 	}
+	if q := convert.Lossless(s.headOf(rec.ID)); q != "" && kind == "audio" {
+		about = strings.Replace(about, "FLAC", "FLAC · "+q, 1)
+	}
+	if artist, _ := rec.Fields["artist"].(string); artist != "" {
+		about = artist + " · " + about
+	}
 	props["about"] = about
+	if tracks := s.albumOf(rec); tracks != nil { // music.go
+		props["tracks"], props["album"] = tracks, rec.Fields["album"]
+	}
 	if cues := s.Heard(rec); len(cues) > 0 {
 		list := make([]any, 0, len(cues))
 		anchored := map[int]bool{}

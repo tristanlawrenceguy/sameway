@@ -22,6 +22,16 @@ A file's transcript is kept beside the original as a WebVTT file, and its
 words are also the file record's text, so search finds them and the
 assistant reads them, whoever made the transcript.
 
+## Music
+
+A piece of music says what it is in its own tags, and Sameway reads them
+when the file is kept: its title, who it is by, its album and where on it.
+With `tracks`, the album is an ordered list under the player. Each track
+is a link to its own page, so it works without a script; with it, a press
+plays that track here, and when a track ends the next one plays. The one
+playing is marked and named on the player. Music is not written down by
+itself.
+
 ## Writing it down
 
 A recording is written down on the computer that hosts the workspace, by
