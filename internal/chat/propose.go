@@ -154,6 +154,8 @@ var proposable = map[string]bool{
 	"payment_link": true,
 	// A phone call speaks for the owner and cannot be taken back (phone_ask.go).
 	"phone_to_ask": true,
+	// The file at a web address is asked for with their yes (keep_link.go).
+	"keep_link": true,
 	// An answer to a request with the owner's own words, sent where it was asked (answer_request.go).
 	"answer_request": true,
 }

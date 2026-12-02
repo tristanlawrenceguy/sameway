@@ -203,7 +203,7 @@ func (s *Service) speechOffer(r *http.Request, rec *store.Record, props map[stri
 	switch {
 	case kit.Ready():
 		// The host writes it down when it can; the page, when not.
-		props["make"] = map[string]any{"action": "/files/" + rec.ID + "/transcribe", "auto": rec.Fields["status"] != "failed" && !s.hostWrites(rec)}
+		props["make"] = map[string]any{"action": "/files/" + rec.ID + "/transcribe", "auto": rec.Fields["status"] != "failed" && !s.hostWrites(rec) && !isMusic(rec)}
 		if s.hostWaiting(rec.ID) {
 			props["none"] = "No transcript yet. It is waiting to be written down on this computer."
 		}

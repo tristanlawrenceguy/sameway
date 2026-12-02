@@ -106,6 +106,11 @@ func (s *Service) createRecord(typeName string, fields map[string]any) toolResul
 	if fields == nil {
 		fields = map[string]any{}
 	}
+	// A file made here with no words has no file in it: a name and a
+	// link in its description, which reads as the thing kept.
+	if text, _ := fields["text"].(string); t.Name == records.FileType && strings.TrimSpace(text) == "" {
+		return fail("Nothing was made: a file needs the file itself. keep_link keeps the one at a web address (ask more_tools for keep_link); one on their computer the person adds on /t/file. Words alone are a note.")
+	}
 	rec, c, err := records.Write(s.Store, "created", t.Name, "", fields)
 	if err != nil {
 		return fail("Nothing was saved: %s Call create_record again with that fixed.", fieldHelp(err, t)) // field_help.go

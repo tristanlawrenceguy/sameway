@@ -1,0 +1,115 @@
+package media
+
+import (
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/tristanlawrenceguy/sameway/internal/convert"
+	"github.com/tristanlawrenceguy/sameway/internal/fold"
+	"github.com/tristanlawrenceguy/sameway/internal/records"
+	"github.com/tristanlawrenceguy/sameway/internal/relate"
+	"github.com/tristanlawrenceguy/sameway/internal/store"
+)
+
+// Music is kept as it came, so a lossless file stays lossless, and what
+// it is comes from its own tags (convert/music.go): its title in place of
+// its file name, who it is by, its album and where on it, and its words
+// when it carries them. A track's page lists its album, and the player
+// goes on to the next (the media component). Music is not written down by
+// itself: speech-to-text hears a song as nonsense; the press is still
+// there for someone who wants to try.
+
+// isMusic says a file's tags named who it is by or its album.
+func isMusic(rec *store.Record) bool {
+	artist, _ := rec.Fields["artist"].(string)
+	album, _ := rec.Fields["album"].(string)
+	return rec.Fields["kind"] == "audio" && (artist != "" || album != "")
+}
+
+// keepSong reads a kept sound file's tags into its record, and says
+// whether it is music.
+func (s *Service) keepSong(id, name, path string) bool {
+	t, _ := s.app.Types.Get(records.FileType)
+	if _, has := t.Field("album"); !has {
+		return false // a workspace with a file type of its own, from before
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	song, ok := convert.SongOf(f)
+	if !ok {
+		return false
+	}
+	fields := map[string]any{"artist": song.Artist, "album": song.Album}
+	if song.Track > 0 {
+		fields["track"] = song.Track
+	}
+	if rec, err := s.app.Store.Get(records.FileType, id); err == nil && song.Title != "" && rec.Fields["title"] == strings.TrimSuffix(name, filepath.Ext(name)) {
+		fields["title"] = song.Title // only while it is still the file's name
+	}
+	if song.Lyrics != "" {
+		fields["text"] = song.Lyrics
+	}
+	_, err = s.fileSays(id, fields)
+	return err == nil
+}
+
+// albumOf is the tracks of a piece of music's album, in order, as the
+// media component lists them; none when it is the only one kept.
+func (s *Service) albumOf(rec *store.Record) []any {
+	album, _ := rec.Fields["album"].(string)
+	if !isMusic(rec) || album == "" {
+		return nil
+	}
+	recs, err := s.app.Store.List(records.FileType, store.ListOptions{})
+	if err != nil {
+		return nil
+	}
+	var on []*store.Record
+	for _, r := range recs {
+		if other, _ := r.Fields["album"].(string); r.Fields["kind"] == "audio" && fold.Same(other, album) {
+			on = append(on, r)
+		}
+	}
+	if len(on) < 2 {
+		return nil
+	}
+	sort.SliceStable(on, func(i, j int) bool {
+		a, b := trackOf(on[i]), trackOf(on[j])
+		if a != b {
+			return a < b
+		}
+		return strings.ToLower(titleOf(on[i])) < strings.ToLower(titleOf(on[j]))
+	})
+	out := make([]any, 0, len(on))
+	for _, r := range on {
+		name, _ := r.Fields["name"].(string)
+		track := map[string]any{"title": titleOf(r), "href": relate.Page(records.FileType, r.ID), "src": "/files/" + r.ID, "type": convert.MediaType(name, "audio")}
+		if r.ID == rec.ID {
+			track["current"] = true
+		}
+		out = append(out, track)
+	}
+	return out
+}
+
+func titleOf(r *store.Record) string { t, _ := r.Fields["title"].(string); return t }
+
+// trackOf is where on its album a track is; one that does not say comes last.
+func trackOf(r *store.Record) int64 {
+	switch n := r.Fields["track"].(type) {
+	case int64:
+		if n > 0 {
+			return n
+		}
+	case int:
+		if n > 0 {
+			return int64(n)
+		}
+	}
+	return 1 << 30
+}

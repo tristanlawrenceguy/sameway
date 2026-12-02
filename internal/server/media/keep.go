@@ -112,6 +112,10 @@ func (s *Service) ReadKept(id, name, path string, wait bool) {
 	if kind == "image" || kind == "audio" || kind == "video" {
 		s.keepTaken(id, kind, path) // taken.go
 		s.readNow(id, name, nil)
+		if kind == "audio" && s.keepSong(id, name, path) { // music.go
+			s.fileSays(id, map[string]any{"note": "Music: what it is comes from its own tags."})
+			return
+		}
 		s.writeLater(id) // written down here, when this server does that
 		return
 	}

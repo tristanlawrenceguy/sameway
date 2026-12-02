@@ -29,6 +29,10 @@ const (
 	pageWait  = 10 * time.Second
 )
 
+// errNotPage is a link that answers with something other than a page: a
+// file, which is kept as one (share.go).
+var errNotPage = errors.New("it is not a web page")
+
 // readPage is a web page's title and its main words as Markdown: the
 // article, or the main part, or the body, without its menus, headers,
 // footers, scripts and forms.
@@ -55,7 +59,7 @@ func readPage(ctx context.Context, client *http.Client, link string) (title, wor
 		return "", "", fmt.Errorf("the site answered %s", strings.ToLower(http.StatusText(res.StatusCode)))
 	}
 	if kind, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type")); kind != "text/html" && kind != "application/xhtml+xml" {
-		return "", "", errors.New("it is not a web page")
+		return "", "", errNotPage
 	}
 	// A page in another encoding than UTF-8 says so, in its header or
 	// its head, and is read in it.

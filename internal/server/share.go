@@ -74,6 +74,14 @@ func (s *Server) shareSave(w http.ResponseWriter, r *http.Request) {
 		in.link = u.String()
 		var pageTitle string
 		pageTitle, parts, said = s.readShared(r, u, in.fromText)
+		// A link to a file, a song or a PDF, is kept as the file it is
+		// (media/link.go), not as a note about a page that could not be read.
+		if strings.Contains(said, errNotPage.Error()) {
+			if name, err := s.media.KeepLink(s.who(r), s.pages(), in.link); err == nil {
+				s.tellAt(w, r, outcome{Title: "Downloading", Text: name + " is arriving from " + u.Host + ". It will be in your files once it is whole; Activity says if it could not be."}, "/t/"+FileType)
+				return
+			}
+		}
 		if title == "" {
 			title = pageTitle
 		}

@@ -44,6 +44,16 @@ fields:
     type: datetime
     description: When the photo or video was taken, read from the file itself; empty when it does not say. Kept by the system.
     readonly: true
+  artist:
+    type: string
+    description: For music, who it is by, read from the file's own tags.
+  album:
+    type: string
+    description: For music, the album it is from, read from the file's own tags. A track's page lists its album and plays on to the next.
+  track:
+    label: Track number
+    type: int
+    description: For music, where on its album it comes, read from the file's own tags.
   status:
     type: enum
     values: [ready, converting, failed]

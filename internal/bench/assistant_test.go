@@ -79,6 +79,7 @@ func TestAssistant(t *testing.T) {
 	set = append(set, recordWork()...)
 	set = append(set, shapes()...)
 	set = append(set, meetings()...)
+	set = append(set, music()...) // music_test.go
 	switch os.Getenv("SAMEWAY_BENCH_SET") {
 	case "newcomer":
 		set = newcomer() // newcomer_test.go
