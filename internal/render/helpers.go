@@ -47,8 +47,8 @@ func pastPercent(value, max any) int {
 	return int(math.Round((v - m) / v * 100))
 }
 
-// paging is what the pagination component draws: the step back, the step
-// on, and the pages by number with gaps, each with its address.
+// paging is what the pagination component draws: the step back, every page
+// by number as a link, and the step on; each item has its address.
 type paging struct {
 	Prev, Next string
 	Items      []pageItem
@@ -58,7 +58,6 @@ type pageItem struct {
 	N       int
 	Href    string
 	Current bool
-	Gap     bool
 }
 
 func pagesOf(href string, page, pages any) paging {
@@ -70,26 +69,8 @@ func pagesOf(href string, page, pages any) paging {
 	if p < n {
 		out.Next = pageHref(href, p+1)
 	}
-	for _, i := range pageWindow(p, n) {
-		out.Items = append(out.Items, pageItem{N: i, Href: pageHref(href, i), Current: i == p, Gap: i == 0})
-	}
-	return out
-}
-
-// pageWindow is the pages to offer by number: the first, the last, and two
-// either side of the current one; 0 marks a gap between them.
-func pageWindow(p, n int) []int {
-	// The first, the last, and one either side of this one; a gap that
-	// would stand for a single page shows that page instead, so the row is
-	// never more than seven long and a gap always hides two or more.
-	near := func(i int) bool { return i == 1 || i == n || (i >= p-1 && i <= p+1) }
-	var out []int
 	for i := 1; i <= n; i++ {
-		if near(i) || (near(i-1) && near(i+1)) {
-			out = append(out, i)
-		} else if len(out) > 0 && out[len(out)-1] != 0 {
-			out = append(out, 0)
-		}
+		out.Items = append(out.Items, pageItem{N: i, Href: pageHref(href, i), Current: i == p})
 	}
 	return out
 }
