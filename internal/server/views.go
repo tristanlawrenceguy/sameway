@@ -273,13 +273,16 @@ func (s *Server) fieldItem(t *schema.Type, f schema.Field, v any, val string) ma
 }
 
 // extrasOf is what a file's or a meeting's page shows above its fields:
-// a file's picture and the way to its original, a meeting's recording.
+// a file's picture and the way to its original, a meeting's recording, a
+// playlist's player.
 func (s *Server) extrasOf(r *http.Request, t *schema.Type, rec *store.Record) string {
 	switch t.Name {
 	case FileType:
 		return s.media.FileExtras(r, rec)
 	case records.EventType:
 		return s.media.MeetingExtras(r, rec) // meeting.go
+	case records.PlaylistType:
+		return s.media.PlaylistExtras(rec) // music.go
 	case devices.DeviceType:
 		return s.deviceSwitch(r, rec) // home_devices.go
 	}

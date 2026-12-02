@@ -44,6 +44,8 @@ const (
 	MessageType = "message"
 	// PersonType holds people.
 	PersonType = "person"
+	// PlaylistType is music in an order of the person's own.
+	PlaylistType = "playlist"
 	// ProposalType holds changes waiting for an answer.
 	ProposalType = "proposal"
 	// ReminderType is an alarm.

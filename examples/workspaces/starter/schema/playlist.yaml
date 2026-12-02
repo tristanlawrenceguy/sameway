@@ -1,0 +1,20 @@
+# Music in an order of your own. Provided with every workspace, so making
+# one needs no schema: its page plays its tracks one after another.
+name: playlist
+description: "Music you put in an order of your own: tracks from the files kept here, whatever albums they are from. Its page plays them one after another."
+title: title
+provided: true
+fields:
+  title:
+    type: string
+    required: true
+    maxLength: 200
+  tracks:
+    type: list
+    of: ref
+    to: file
+    label: Tracks
+    description: The music in it, in the order it plays; each by its title. The same track can be in several playlists.
+  notes:
+    type: text
+    description: What it is for, when that helps.
