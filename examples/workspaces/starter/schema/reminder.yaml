@@ -31,7 +31,7 @@ fields:
   state:
     type: enum
     values: [set, rang, done]
-    labels: {set: Waiting, rang: Rang, done: Done}
+    labels: {set: Waiting, rang: Last triggered, done: Done}
     default: set
     description: set until its time comes, rang once it has rung and until someone dismisses it, done after.
   notes:

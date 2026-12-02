@@ -23,13 +23,13 @@ func TestReminderDetailPageHasNoStatusLabelPrefix(t *testing.T) {
 	page := get(t, h, "/t/reminder/"+rec.ID).Body.String()
 
 	// No raw schema field name prefix before the badge.
-	if strings.Contains(page, "Status: Rang") {
-		t.Errorf("reminder detail page must not show \"Status:\" before the badge; found near Rang:\n%s", around(page, "Rang"))
+	if strings.Contains(page, "Status: Last triggered") {
+		t.Errorf("reminder detail page must not show \"Status:\" before the badge; found near Last triggered:\n%s", around(page, "Last triggered"))
 	}
 
 	// The badge must still render the value.
-	if !strings.Contains(page, ">Rang</span>") {
-		t.Errorf("fired reminder detail page should show the \"Rang\" badge; page:\n%s", truncate(page))
+	if !strings.Contains(page, ">Last triggered</span>") {
+		t.Errorf("fired reminder detail page should show \"Last triggered\" as the state badge; got \"Rang\":\n%s", truncate(page))
 	}
 }
 

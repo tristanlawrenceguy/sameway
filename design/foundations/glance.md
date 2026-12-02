@@ -24,10 +24,11 @@ row and a person can compare rows by looking down a column
    ([GOV.UK, complete multiple tasks](https://design-system.service.gov.uk/patterns/complete-multiple-tasks/)).
 3. **A setting that is on**, by its label (Pinned, On the canvas, Archived).
 4. **Its first day**, named by its field's label: Due Fri 9 Oct, Starts
-   tomorrow at 2pm, Goal by Mon 4 Jan 2027, Rings today at 7am. A field
-   whose label is only at, on, when or date is not named (At today at 7am
-   says nothing), so the provided types label theirs with what the day
-   is: a reminder Rings, an entry was Logged, an interaction Happened.
+   tomorrow at 2pm, Goal by Mon 4 Jan 2027. A field whose label is only at,
+   on, when or date is not named (At today at 7am says nothing), so the
+   provided types label theirs with what the day is: a reminder uses "Next
+   trigger" for future dates and no prefix for past ones, an entry was
+   Logged, an interaction Happened.
 5. **What it belongs to or who it is for**, unless that is its title: the
    first reference with a value. A file it points at (a meeting's
    recording) is an attachment, not what it belongs to, and is not said.
@@ -72,7 +73,7 @@ still says it, though its row sits under No date.
 | habit | Archived, Goal by Mon 4 Jan 2027 |
 | entry | Logged today at 8am (never late), its habit |
 | event | Starts tomorrow at 2pm (past: neutral, never late), 2 tasks, 1 done (the tasks that came up at it) |
-| reminder | Ringing or Done, Rings today at 7am |
+| reminder | Last triggered or Done, Next trigger tomorrow at 7am (past: no prefix) |
 | interaction | Happened Thu 8 Oct at 10am, With Ana Silva |
 | person | 4 interactions; when it changed (a person's organisation is a string the schema does not mark) |
 | project | Done, 3 tasks, 1 done |
