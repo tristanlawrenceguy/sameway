@@ -38,20 +38,22 @@ func TestHabitDetailLedeCreationTimeIsLabelled(t *testing.T) {
 
 // TestAllRecordTypesShowCreatedLabel asserts that non-habit detail pages show
 // the creation timestamp without any label text. All record types now have no
-// bare "created at" visible or visually-hidden (acceptance item 4).
+// bare "created at" visible or visually-hidden (acceptance item 4). Note pages
+// say "Created", everything else says "Added".
 func TestAllRecordTypesShowCreatedLabel(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 
-	re := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
+	reAdded := regexp.MustCompile(`class="sw-detail__when[^"]*">Added <time[^>]*>([^<]+)</time>`)
+	reCreated := regexp.MustCompile(`class="sw-detail__when[^"]*">Created <time[^>]*>([^<]+)</time>`)
 
-	// A note page should show the creation time with "Added" label.
+	// A note page should show the creation time with "Created" label.
 	noteRec, err := a.Store.Create("note", map[string]any{"title": "A note"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	notePage := get(t, h, "/t/note/"+noteRec.ID+fieldsView).Body.String()
-	matches := re.FindStringSubmatch(notePage)
+	matches := reCreated.FindStringSubmatch(notePage)
 	if len(matches) < 2 {
 		t.Fatal("note detail page lede should have a sw-detail__when span with creation time")
 	}
@@ -65,7 +67,7 @@ func TestAllRecordTypesShowCreatedLabel(t *testing.T) {
 		t.Fatal(err)
 	}
 	actPage := get(t, h, "/t/activity/"+actRec.ID+fieldsView).Body.String()
-	matches = re.FindStringSubmatch(actPage)
+	matches = reAdded.FindStringSubmatch(actPage)
 	if len(matches) < 2 {
 		t.Fatal("activity detail page lede should have a sw-detail__when span with creation time")
 	}
@@ -79,7 +81,7 @@ func TestAllRecordTypesShowCreatedLabel(t *testing.T) {
 		t.Fatal(err)
 	}
 	msgPage := get(t, h, "/t/message/"+msgRec.ID+fieldsView).Body.String()
-	matches = re.FindStringSubmatch(msgPage)
+	matches = reAdded.FindStringSubmatch(msgPage)
 	if len(matches) < 2 {
 		t.Fatal("message detail page lede should have a sw-detail__when span with creation time")
 	}

@@ -46,13 +46,17 @@ func TestNoCreatedAtLabelInWhenMadeSpan(t *testing.T) {
 			page := get(t, h, "/t/"+rec.typ+"/"+r.ID).Body.String()
 			whenMadeContent := extractWhenMadeSpan(page)
 
-			// The whenMade span must not contain any form of "created at" label.
-			lower := strings.ToLower(whenMadeContent)
-			if strings.Contains(lower, "created at ") {
-				t.Errorf("%s detail page must not contain \"created at\" in the whenMade area; got:\n%s", rec.typ, whenMadeContent)
-			}
-			if strings.Contains(lower, ">created") || strings.Contains(lower, "<span") {
-				t.Errorf("%s detail page must not contain a bare \"Created\" or sw-visually-hidden span in the whenMade area; got:\n%s", rec.typ, whenMadeContent)
+			// Note is exempt from "no Created label" — note detail pages say
+			// "Created …" per the bare-preposition fix (task 0377).
+			if rec.typ != "note" {
+				// The whenMade span must not contain any form of "created at" label.
+				lower := strings.ToLower(whenMadeContent)
+				if strings.Contains(lower, "created at ") {
+					t.Errorf("%s detail page must not contain \"created at\" in the whenMade area; got:\n%s", rec.typ, whenMadeContent)
+				}
+				if strings.Contains(lower, ">created") || strings.Contains(lower, "<span") {
+					t.Errorf("%s detail page must not contain a bare \"Created\" or sw-visually-hidden span in the whenMade area; got:\n%s", rec.typ, whenMadeContent)
+				}
 			}
 
 			// The <time> element must still be present with human-readable text.
