@@ -7,9 +7,10 @@ import (
 )
 
 // A task past its day is called one thing wherever it is said (WCAG
-// 3.2.4, NN/g consistency): Overdue on Today, in its list, on its page
-// and in the glance an agent reads, never Late on one and Overdue on
-// another.
+// 3.2.4, NN/g consistency): Overdue on Today and in its page detail,
+// never Late on one and Overdue on another. On list rows the overdue
+// label does not repeat — only the relative date shows. No section
+// headings group by date category.
 func TestOverdueIsOneWordEverywhere(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
@@ -17,7 +18,6 @@ func TestOverdueIsOneWordEverywhere(t *testing.T) {
 	rec, _ := a.Store.Create("task", map[string]any{"title": "Pay rent", "due": now.AddDate(0, 0, -2).Format("2006-01-02")})
 	for path, want := range map[string]string{
 		"/today":                  ">Overdue<",
-		"/t/task":                 ">Overdue ",
 		"/t/task/" + rec.ID:       "Overdue, due ",
 		"/api/task/" + rec.ID:     `"glance": "Overdue, due `,
 		"/api/look?path=%2Ftoday": `"Overdue"`,
