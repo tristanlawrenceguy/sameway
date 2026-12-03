@@ -24,9 +24,9 @@ import (
 )
 
 // TestTaskListHeadingNoDuplicateDateInAccessibleName verifies that each task row's
-// h3 heading accessible name contains "(added" at most once — no duplicate date
+// h2 heading accessible name contains "(added" at most once — no duplicate date
 // metadata in the heading's accessible name. It creates a single task with a due
-// date on /t/task, fetches the page, finds all h3 headings and checks them.
+// date on /t/task, fetches the page, finds all h2 sw-row__title headings and checks them.
 // (Acceptance 1.)
 func TestTaskListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 	t.Parallel()
@@ -43,18 +43,24 @@ func TestTaskListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h3s := doc.Elements("h3")
-	if len(h3s) == 0 {
-		t.Fatal("expected at least one task row heading (h3)")
+	h2s := doc.Elements("h2")
+	var headings []*html.Node
+	for _, n := range h2s {
+		if class, ok := htmltest.Attr(n, "class"); ok && strings.Contains(class, "sw-row__title") {
+			headings = append(headings, n)
+		}
+	}
+	if len(headings) == 0 {
+		t.Fatal("expected at least one task row heading (h2.sw-row__title)")
 	}
 
-	for _, n := range h3s {
+	for _, n := range headings {
 		name := doc.AccessibleName(n)
 		if strings.Count(name, "(added") > 1 {
-			t.Errorf("h3 accessible name %q contains duplicate date metadata; \"(added\" appears %d times", name, strings.Count(name, "(added"))
+			t.Errorf("h2 accessible name %q contains duplicate date metadata; \"(added\" appears %d times", name, strings.Count(name, "(added"))
 		}
 		if !strings.Contains(name, "Buy groceries") {
-			t.Errorf("h3 accessible name %q should contain the record title", name)
+			t.Errorf("h2 accessible name %q should contain the record title", name)
 		}
 	}
 }
@@ -62,8 +68,8 @@ func TestTaskListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 // TestEntryListHeadingNoDuplicateDateInAccessibleName verifies that each entry row's
 // heading accessible name contains "(added" at most once — no duplicate date
 // metadata in the heading's accessible name. It creates a habit and an entry on
-// /t/entry, fetches the page, finds all h2 headings (entry list uses grouped by
-// day with h2 group headings) and checks them. (Acceptance 2.)
+// /t/entry, fetches the page, finds all h2 headings (entry list uses h2 row headings
+// in a single ordered list) and checks them. (Acceptance 2.)
 func TestEntryListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 	t.Parallel()
 	_, h := newApp(t)
@@ -113,7 +119,7 @@ func TestEntryListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 // TestReminderListHeadingNoDuplicateDateInAccessibleName verifies that each reminder row's
 // heading accessible name contains "(added" at most once — no duplicate date
 // metadata in the heading's accessible name. It creates a single reminder on /t/reminder,
-// fetches the page, finds all h3 headings and checks them. (Acceptance 3.)
+// fetches the page, finds all h2 sw-row__title headings and checks them. (Acceptance 3.)
 func TestReminderListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 	t.Parallel()
 	_, h := newApp(t)
@@ -129,20 +135,25 @@ func TestReminderListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h3s := doc.Elements("h3")
-	if len(h3s) == 0 {
-		h2s := doc.Elements("h2")
-		h1s := doc.Elements("h1")
-		t.Fatalf("expected at least one reminder heading; found %d h1, %d h2, %d h3", len(h1s), len(h2s), len(h3s))
+	h2s := doc.Elements("h2")
+	var headings []*html.Node
+	for _, n := range h2s {
+		if class, ok := htmltest.Attr(n, "class"); ok && strings.Contains(class, "sw-row__title") {
+			headings = append(headings, n)
+		}
+	}
+	if len(headings) == 0 {
+		h3s := doc.Elements("h3")
+		t.Fatalf("expected at least one reminder heading; found %d h2 and %d h3", len(h2s), len(h3s))
 	}
 
-	for _, n := range h3s {
+	for _, n := range headings {
 		name := doc.AccessibleName(n)
 		if strings.Count(name, "(added") > 1 {
-			t.Errorf("h3 accessible name %q contains duplicate date metadata; \"(added\" appears %d times", name, strings.Count(name, "(added"))
+			t.Errorf("h2 accessible name %q contains duplicate date metadata; \"(added\" appears %d times", name, strings.Count(name, "(added"))
 		}
 		if !strings.Contains(name, "Submit tax return") {
-			t.Errorf("h3 accessible name %q should contain the record title", name)
+			t.Errorf("h2 accessible name %q should contain the record title", name)
 		}
 	}
 }
@@ -151,7 +162,7 @@ func TestReminderListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 // heading accessible name contains "(rings" at most once — no duplicate ring time
 // metadata in the heading's accessible name. It creates two reminders with the same title but
 // different times on /t/reminder so recordsApart generates told text (e.g., "rings today at 8am"),
-// fetches the page, finds all h3 headings and checks them. The told text is currently rendered
+// fetches the page, finds all h2 sw-row__title headings and checks them. The told text is currently rendered
 // twice: once in the link's aria-label and again as a <span class="sw-visually-hidden"> sibling.
 // After the fix it should appear only once, inside the aria-label. (Acceptance 1.)
 func TestReminderListHeadingNoDuplicateRingTimeInAccessibleName(t *testing.T) {
@@ -175,17 +186,23 @@ func TestReminderListHeadingNoDuplicateRingTimeInAccessibleName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h3s := doc.Elements("h3")
-	if len(h3s) < 2 {
-		t.Fatalf("expected at least two reminder row headings; found %d", len(h3s))
+	h2s := doc.Elements("h2")
+	var headings []*html.Node
+	for _, n := range h2s {
+		if class, ok := htmltest.Attr(n, "class"); ok && strings.Contains(class, "sw-row__title") {
+			headings = append(headings, n)
+		}
+	}
+	if len(headings) < 2 {
+		t.Fatalf("expected at least two reminder row headings; found %d", len(headings))
 	}
 
-	for _, n := range h3s {
+	for _, n := range headings {
 		textContent := htmltest.Text(n)
 		if !strings.Contains(textContent, "Call the dentist") {
 			continue
 		}
-		// Collect all text nodes inside h3 including sw-visually-hidden spans,
+		// Collect all text nodes inside the heading including sw-visually-hidden spans,
 		// and also aria-label attributes on child elements. This catches the case
 		// where told is rendered in both aria-label AND a sibling span.
 		var fullText strings.Builder
@@ -209,7 +226,7 @@ func TestReminderListHeadingNoDuplicateRingTimeInAccessibleName(t *testing.T) {
 		full := fullText.String()
 		count := strings.Count(full, "(rings")
 		if count > 1 {
-			t.Errorf("h3 for %q contains ring time metadata %d times in total (aria-label + span); expected at most once", textContent, count)
+			t.Errorf("h2 for %q contains ring time metadata %d times in total (aria-label + span); expected at most once", textContent, count)
 		}
 	}
 }

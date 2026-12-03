@@ -52,10 +52,11 @@ func TestListRowH2TrimsLongTitle(t *testing.T) {
 	}
 }
 
-// TestListRowH3TrimsLongTitle verifies that grouped listing rows (which use h3)
-// are also trimmed to at most six words. Grouped rows appear when the type has a
-// datetime field and records fall into time-based groups like "Today". (Acceptance 2.)
-func TestListRowH3TrimsLongTitle(t *testing.T) {
+// TestListRowH2TrimsLongTitleDated verifies that listing rows (which use h2
+// for all types after removing date-based group headings) are trimmed to at
+// most six words when the title exceeds them. This covers dated types like
+// tasks and events, complementing the undated-type test above. (Acceptance 2.)
+func TestListRowH2TrimsLongTitleDated(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
 
@@ -74,19 +75,19 @@ func TestListRowH3TrimsLongTitle(t *testing.T) {
 	doc := parse(t, page)
 	fullTitle := "This is a very long task title that definitely exceeds six words limit today now please"
 
-	for _, h3 := range doc.Elements("h3") {
-		class, hasClass := htmltest.Attr(h3, "class")
+	for _, h2 := range doc.Elements("h2") {
+		class, hasClass := htmltest.Attr(h2, "class")
 		if !hasClass || !strings.Contains(class, "sw-row__title") {
 			continue
 		}
-		text := strings.TrimSpace(htmltest.Text(h3))
+		text := strings.TrimSpace(htmltest.Text(h2))
 		words := strings.Fields(text)
 		if len(words) > 6 {
-			t.Errorf("row h3 should be trimmed to at most 6 words, got %d: %q", len(words), text)
+			t.Errorf("row h2 should be trimmed to at most 6 words, got %d: %q", len(words), text)
 		}
 
 		if text == fullTitle {
-			t.Errorf("row h3 should NOT contain the full untrimmed %d-word title: %q", len(strings.Fields(fullTitle)), fullTitle)
+			t.Errorf("row h2 should NOT contain the full untrimmed %d-word title: %q", len(strings.Fields(fullTitle)), fullTitle)
 		}
 	}
 

@@ -84,15 +84,16 @@ still says it, though its row sits under No date.
 
 - **Late is said in words**: "Overdue, due yesterday", in amber, never
   amber alone ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)).
-  A row in its type's list keeps the short day, under the list's Overdue
-  heading, which says it once for the group.
+  A row in its type's list keeps the short day — overdue, today, tomorrow,
+  yesterday — the same words that appear on Today and in the glance an
+  agent reads.
 - **Only what can be done is late.** A record with a done tick that is not
   ticked and whose day has passed. A meeting that happened, an entry
   logged, a reminder that rang are past, not late, and are not amber.
-- **One word for it: Overdue.** Today's heading, a list's group, a
-  record's page, the glance an agent reads, the morning brief ("Today: 2
-  tasks, 1 overdue") and the weekly review all say Overdue, never Late on
-  one and Overdue on another: the same thing is called the same everywhere
+- **One word for it: Overdue.** Today's heading, a record's page, the glance
+  an agent reads, the morning brief ("Today: 2 tasks, 1 overdue") and the
+  weekly review all say Overdue, never Late on one and Overdue on another:
+  the same thing is called the same everywhere
   ([WCAG 3.2.4](https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html),
   [NN/g, consistency and standards](https://www.nngroup.com/articles/consistency-and-standards/)),
   and Overdue is the word Todoist, Apple Reminders and Google Calendar's
