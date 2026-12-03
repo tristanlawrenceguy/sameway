@@ -8,17 +8,6 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/server"
 )
 
-// mainNav is the sidebar's lists on a page: the Main navigation only.
-func mainNav(t *testing.T, page string) string {
-	t.Helper()
-	i := strings.Index(page, `aria-label="Main"`)
-	if i < 0 {
-		t.Fatalf("no Main navigation\n%s", page)
-	}
-	nav := page[i:]
-	return nav[:strings.Index(nav, "</nav>")]
-}
-
 // A list the person wants in reach has its records under its item in the
 // sidebar (ui.nest), set by asking and taken back the same way; the record
 // open now is the current item, not its list.
@@ -100,4 +89,15 @@ func TestALongNestedListSaysHowManyAndLeadsToThemAll(t *testing.T) {
 	if !strings.Contains(sub, `href="/t/habit">See all 23 habits</a>`) || strings.Contains(sub, "Old ") {
 		t.Errorf("the last link says how many and leads to the list; archived ones are left out\n%s", sub)
 	}
+}
+
+// mainNav is the sidebar's lists on a page: the Main navigation only.
+func mainNav(t *testing.T, page string) string {
+	t.Helper()
+	i := strings.Index(page, `aria-label="Main"`)
+	if i < 0 {
+		t.Fatalf("no Main navigation\n%s", page)
+	}
+	nav := page[i:]
+	return nav[:strings.Index(nav, "</nav>")]
 }
