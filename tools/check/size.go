@@ -81,6 +81,34 @@ func checkFileSizes(root string) report {
 	return r
 }
 
+// MaxBytes is the most any one file here weighs. Nothing written by hand
+// comes near it; what does is a build's output, kept by every clone for
+// good once it is committed.
+const MaxBytes = 5 << 20
+
+// checkBuiltFiles refuses a file too heavy to be source: a test binary, or
+// the file named dev/null that `go build -o /dev/null` writes on Windows.
+func checkBuiltFiles(root string) report {
+	var r report
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if skipDirs[d.Name()] && p != root {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if info, err := d.Info(); err == nil && info.Size() > MaxBytes {
+			rel, _ := filepath.Rel(root, p)
+			r.problems = append(r.problems, fmt.Sprintf("%s is %d MB, a build's output and not source: delete it and do not commit it (on Windows -o /dev/null writes a file named dev/null; build with -o NUL, or run go vet)", filepath.ToSlash(rel), info.Size()>>20))
+		}
+		return nil
+	})
+	return r
+}
+
 // checkFileNames refuses a new file named for being split by size.
 func checkFileNames(root string) report {
 	var r report

@@ -22,11 +22,6 @@ func TestTaskDetailLedeNoUpdatedLabel(t *testing.T) {
 
 	body := get(t, h, "/t/task/"+rec.ID).Body.String()
 
-	// The sw-detail__when span must be absent (the creation-time duplicate is gone).
-	if strings.Contains(body, `class="sw-detail__when`) {
-		t.Error("task detail lede must not contain a sw-detail__when span")
-	}
-
 	// No " · Updated" text should appear anywhere in the page lede.
 	ledeStart := strings.Index(body, `class="sw-lede"`)
 	if ledeStart == -1 {

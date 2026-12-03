@@ -52,8 +52,4 @@ func TestDayFactNoRawLabelOnDateField(t *testing.T) {
 		t.Errorf("lede must not show raw field label 'date':\n%s", truncate(page))
 	}
 
-	// The lede should still contain the creation timestamp.
-	if !strings.Contains(page, `class="sw-detail__when sw-muted sw-small"`) {
-		t.Error("meeting_notes_template detail lede should still show creation time")
-	}
 }

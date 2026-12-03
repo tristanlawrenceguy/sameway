@@ -108,26 +108,10 @@ func kindOf(e *store.Record) logChoice {
 	return logChoice{target, targetLabel(target)}
 }
 
-// targetLabel produces a human-readable label for an activity type key.
-// Single-word names are pluralized (task → Tasks). Compound/underscore
-// names get Title Case from DisplayName, which handles underscores and
-// capitalizes each word properly. Plural is applied when possible but
-// compound names with words ending in "ss" may appear singular because
-// the general Plural function treats any string ending in "s" as already plural.
+// targetLabel is a kind of record as the filter names it: the type's name
+// in words, several of them, as its list is called.
 func targetLabel(target string) string {
-	// Strip display-ending suffixes so the label is what a person says.
-	isTemplate := strings.HasSuffix(target, "_template")
-	if isTemplate {
-		target = strings.TrimSuffix(target, "_template")
-	}
-	w := schema.Words(target)
-	p := schema.Plural(w)
-	// Template types use sentence case (capitalize first word only), matching
-	// the list page heading; other types keep Title Case via DisplayName.
-	if isTemplate {
-		return capitalize(p)
-	}
-	return schema.DisplayName(p)
+	return schema.DisplayName(schema.Plural(schema.Words(target)))
 }
 
 // whenSince is how far back a time a log is narrowed to goes: the start
@@ -162,7 +146,7 @@ func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]
 			seen["who:"+w.value] = true
 			whos = append(whos, w)
 		}
-		if k := kindOf(e); !strings.HasPrefix(k.value, "test_") && k.label != "" && !seen["kind:"+k.value] {
+		if k := kindOf(e); k.label != "" && !seen["kind:"+k.value] {
 			seen["kind:"+k.value] = true
 			kinds = append(kinds, k)
 		}
@@ -196,7 +180,7 @@ func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]
 	kp := q.Get("kind")
 	var f logFilter
 	f.kind = pick("kind", kinds)
-	if f.kind == "" && kp != "" && (hiddenKinds[kp] || strings.HasPrefix(kp, "test_")) {
+	if f.kind == "" && kp != "" && hiddenKinds[kp] {
 		f.kind = kp
 	}
 	f.who = pick("who", whos)
