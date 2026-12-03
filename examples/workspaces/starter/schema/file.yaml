@@ -50,17 +50,22 @@ fields:
   album:
     type: string
     description: For music, the album it is from, read from the file's own tags. A track's page lists its album and plays on to the next.
+  # 0 is none for the three numbers below, and their default, so a file
+  # that is not music, or does not say, lists none of them.
   track:
     label: Track number
     type: int
+    default: 0
     description: For music, where on its album it comes, read from the file's own tags.
   disc:
     label: Disc number
     type: int
+    default: 0
     description: For music on an album of several discs, which disc it is on; a second disc's tracks come after the first's.
   skip:
     label: Skip the start
     type: int
+    default: 0
     description: For music, how many seconds to leave out at the start, such as talking before the song; playing begins after them, here, on its album and in playlists.
   status:
     type: enum

@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/convert"
+	"github.com/tristanlawrenceguy/sameway/internal/export"
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 )
 
@@ -160,5 +162,53 @@ func TestDiscsKeepTheirOrderAndATrackSkipsItsStart(t *testing.T) {
 	}
 	if page := get(t, h, "/t/playlist/"+list.ID).Body.String(); !strings.Contains(page, `<source src="/files/`+late+`#t=40"`) || strings.Contains(page, `/files/`+first+`#t`) {
 		t.Errorf("a playlist skips the same start, and only that track's\n%s", page)
+	}
+}
+
+// A file that says no track, disc or skip lists none of them, on its page
+// or as words for an agent: they were kept as 0 and the page said "Track
+// number 0" on a document. A number the file does have is still said.
+func TestAFileWithNoTrackDiscOrSkipListsNone(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+	add := func(name, content string) string {
+		t.Helper()
+		body, ct := multipartFile(t, name, content, nil)
+		res := do(t, h, http.MethodPost, "/t/file/upload", body, ct)
+		wantStatus(t, res, http.StatusSeeOther)
+		return strings.TrimPrefix(res.Header().Get("Location"), "/t/file/")
+	}
+	labels := []string{"Track number", "Disc number", "Skip the start"}
+	says := func(id string) (page string, words string) {
+		t.Helper()
+		rec, err := a.Store.Get("file", id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ty, _ := a.Types.Get("file")
+		facts, _ := export.Text(ty, rec.Fields, nil, time.UTC, true)
+		for _, f := range facts {
+			words += f.Name + " " + f.Value + "\n"
+		}
+		return get(t, h, "/t/file/"+id).Body.String(), words
+	}
+	for _, id := range []string{add("notes.txt", "Bring the ladder back on Friday."), add("memo.flac", flac())} {
+		page, words := says(id)
+		for _, label := range labels {
+			if strings.Contains(page, "<dt>"+label+"</dt>") || strings.Contains(words, label) {
+				t.Errorf("a file with no %s should not list it\n%s", label, words)
+			}
+		}
+	}
+	song := add("b2.flac", flac("TITLE=Encore", "ARTIST=Mara Ellison", "ALBUM=Live", "TRACKNUMBER=3", "DISCNUMBER=2"))
+	if _, _, err := records.Write(a.Store, "updated", "file", song, map[string]any{"skip": 40}); err != nil {
+		t.Fatal(err)
+	}
+	page, words := says(song)
+	for _, want := range []string{"Track number 3", "Disc number 2", "Skip the start 40"} {
+		label := want[:strings.LastIndex(want, " ")]
+		if !strings.Contains(page, "<dt>"+label+"</dt>") || !strings.Contains(words, want) {
+			t.Errorf("a number the file has is still said: %s\n%s", want, words)
+		}
 	}
 }
