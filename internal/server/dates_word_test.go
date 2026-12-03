@@ -17,7 +17,7 @@ func TestOverdueIsOneWordEverywhere(t *testing.T) {
 	rec, _ := a.Store.Create("task", map[string]any{"title": "Pay rent", "due": now.AddDate(0, 0, -2).Format("2006-01-02")})
 	for path, want := range map[string]string{
 		"/today":                  ">Overdue<",
-		"/t/task":                 ">Overdue ",
+		"/t/task":                 "Overdue, due ",
 		"/t/task/" + rec.ID:       "Overdue, due ",
 		"/api/task/" + rec.ID:     `"glance": "Overdue, due `,
 		"/api/look?path=%2Ftoday": `"Overdue"`,

@@ -62,8 +62,8 @@ func TestTaskListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 // TestEntryListHeadingNoDuplicateDateInAccessibleName verifies that each entry row's
 // heading accessible name contains "(added" at most once — no duplicate date
 // metadata in the heading's accessible name. It creates a habit and an entry on
-// /t/entry, fetches the page, finds all h2 headings (entry list uses grouped by
-// day with h2 group headings) and checks them. (Acceptance 2.)
+// /t/entry, fetches the page, finds all h2 headings (each row has its own h2)
+// and checks them. (Acceptance 2.)
 func TestEntryListHeadingNoDuplicateDateInAccessibleName(t *testing.T) {
 	t.Parallel()
 	_, h := newApp(t)

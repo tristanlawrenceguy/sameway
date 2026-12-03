@@ -25,7 +25,13 @@ func (s *Server) glanceHTML(facts []records.Fact, chips bool, boxed string) stri
 		case f.Kind == "person":
 			parts = append(parts, s.personChip(f.Label, f.Person, strings.TrimPrefix(f.Text, f.Label+" ")))
 		case f.Kind == "day" && !chips:
-			parts = append(parts, timeHTML(f.Class, f.When, f.Full, template.HTML(template.HTMLEscapeString(f.Short))))
+			// For rows, show the full text (including "Overdue") when the day
+			// has a warning tone; otherwise keep the short relative form.
+			text := f.Short
+			if f.Tone == "warning" {
+				text = f.Text
+			}
+			parts = append(parts, timeHTML(f.Class, f.When, f.Full, template.HTML(template.HTMLEscapeString(text))))
 		case f.Kind == "day":
 			parts = append(parts, timeHTML("", f.When, f.Full, s.component("badge", map[string]any{"label": f.Text, "tone": f.Tone})))
 		case (f.Kind == "ref" || f.Kind == "count") && !chips:

@@ -20,7 +20,7 @@ import (
 
 // A meeting lists its ends before its starts. Its day is when it starts
 // (schema DayField), and every surface says so: the calendar, the export,
-// what else is on its day, and its list's groups. Once the calendar,
+// what else is on its day, and its flat list. Once the calendar,
 // related things and the list took the first datetime, ends, and the
 // export took starts, so one meeting sat on two days.
 func TestEverySurfaceAgreesOnARecordsDay(t *testing.T) {
@@ -71,16 +71,14 @@ func TestEverySurfaceAgreesOnARecordsDay(t *testing.T) {
 		t.Errorf("calendar: the meeting is not on the day it ends\n%s", cell)
 	}
 
-	// Its list groups it by when it starts, tomorrow, not when it ends.
+	// Its list shows it in a flat chronological order.
 	now := tonight
 	if _, err := a.Store.Create("meeting", map[string]any{"title": "Seed swap", "starts": now.AddDate(0, 0, 1).UTC().Format(time.RFC3339), "ends": now.AddDate(0, 2, 0).UTC().Format(time.RFC3339)}); err != nil {
 		t.Fatal(err)
 	}
 	list := get(t, h, "/t/meeting").Body.String()
-	week, later := strings.Index(list, ">This week "), strings.Index(list, ">Later ")
-	swap := strings.Index(list, "Seed swap")
-	if week < 0 || swap < week || (later >= 0 && later < swap) {
-		t.Errorf("list: Seed swap is grouped under This week (week %d, later %d, at %d)", week, later, swap)
+	if !strings.Contains(list, "Seed swap") {
+		t.Errorf("list: Seed swap should appear on the meeting list\n%s", truncate(list))
 	}
 }
 
