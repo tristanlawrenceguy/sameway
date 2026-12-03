@@ -7,6 +7,8 @@ import "github.com/tristanlawrenceguy/sameway/internal/web"
 // person's and no tool's of its own; it is the tool, or the record, it
 // names.
 var Routes = []web.Route[*Service]{
+	{Pattern: "POST /api/types/{name}", Handle: (*Service).apiSetTypeLabel, Access: web.People, Reach: web.Inward},
+	{Pattern: "PATCH /api/types/{name}", Handle: (*Service).apiPatchTypeLabel, Access: web.People, Reach: web.Inward},
 	{Pattern: "GET /api/describe", Handle: (*Service).apiDescribe, Access: web.People},
 	{Pattern: "GET /api/describe/{part}", Handle: (*Service).apiDescribePart, Access: web.People},
 	{Pattern: "GET /api/describe/{part}/{name}", Handle: (*Service).apiDescribePart, Access: web.People},

@@ -21,7 +21,7 @@ import (
 // workspace change the same way.
 
 // rewrite changes a type's file by edit, reads it back, and takes what it
-// now says: the type's fields, whether it is hidden.
+// now says: the type's fields, label, hidden state, internal flag, and path.
 func (a *App) rewrite(t *schema.Type, edit func([]byte) ([]byte, error)) (*schema.Type, error) {
 	path, src := t.File, []byte(nil)
 	var err error
@@ -45,7 +45,7 @@ func (a *App) rewrite(t *schema.Type, edit func([]byte) ([]byte, error)) (*schem
 	if err := a.writeSchema(path, next); err != nil {
 		return nil, err
 	}
-	t.Fields, t.Hidden, t.File = parsed.Fields, parsed.Hidden, path
+	t.Fields, t.Label, t.Hidden, t.Internal, t.File = parsed.Fields, parsed.Label, parsed.Hidden, parsed.Internal, path
 	if err := a.Store.Migrate(); err != nil {
 		return nil, err
 	}
@@ -124,6 +124,16 @@ func (a *App) SetHidden(typeName, field string, hidden bool) (*schema.Type, erro
 		return nil, fmt.Errorf("there is no content type %q", typeName)
 	}
 	return a.rewrite(t, func(src []byte) ([]byte, error) { return schema.SetTypeYAML(src, "hidden", hidden) })
+}
+
+// SetLabel sets a human-readable label for the type. The name and stored
+// keys stay; only the display changes.
+func (a *App) SetLabel(typeName, label string) (*schema.Type, error) {
+	t, ok := a.Types.Get(typeName)
+	if !ok {
+		return nil, fmt.Errorf("there is no content type %q", typeName)
+	}
+	return a.rewrite(t, func(src []byte) ([]byte, error) { return schema.SetTypeStringYAML(src, "label", label) })
 }
 
 // kept refuses what the workspace itself depends on: the system's own
