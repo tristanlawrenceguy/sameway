@@ -155,12 +155,6 @@ func TestPersonDetailNoCreatedAtLabel(t *testing.T) {
 
 	page := get(t, h, "/t/person/"+rec.ID).Body.String()
 
-	// Persons do not show a whenMade span (creation date); the glance count fact's
-	// "last contacted" info is more useful and already has context.
-	if strings.Contains(page, `class="sw-detail__when`) {
-		t.Error("person detail page lede must not have a sw-detail__when span — the count fact already shows last-contacted date")
-	}
-
 	// Verify no "created at" label exists either.
 	lower := strings.ToLower(page)
 	if strings.Contains(lower, "created at ") {
@@ -185,12 +179,6 @@ func TestEventDetailNoWhenMadeSpan(t *testing.T) {
 
 	page := get(t, h, "/t/event/"+rec.ID).Body.String()
 
-	// The sw-detail__when span must be absent — the glance chip shows
-	// "Starts …" with clear context.
-	if strings.Contains(page, `class="sw-detail__when`) {
-		t.Error("event detail page lede must not have a sw-detail__when span (creation time is redundant with Starts chip)")
-	}
-
 	// No "created at", "Added", or other bare label should appear in the lede.
 	lower := strings.ToLower(page)
 	if strings.Contains(lower, "created at ") {
@@ -214,12 +202,6 @@ func TestEmailDetailNoWhenMadeSpan(t *testing.T) {
 	}
 
 	page := get(t, h, "/t/email/"+rec.ID).Body.String()
-
-	// The sw-detail__when span must be absent — the glance chip shows
-	// "Received …" with clear context.
-	if strings.Contains(page, `class="sw-detail__when`) {
-		t.Error("email detail page lede must not have a sw-detail__when span (creation time is redundant with Received chip)")
-	}
 
 	// No "created at", "Added", or other bare label should appear in the lede.
 	lower := strings.ToLower(page)

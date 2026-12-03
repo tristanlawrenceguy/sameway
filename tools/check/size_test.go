@@ -96,3 +96,18 @@ func swap[V any](p *map[string]V, m map[string]V) func() {
 	*p = m
 	return func() { *p = old }
 }
+
+// A build's output left in the tree fails by its weight, wherever it is
+// and whatever it is called.
+func TestABuiltFileFails(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "dev"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "dev", "null"), make([]byte, MaxBytes+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := checkBuiltFiles(root); len(r.problems) != 1 || !strings.Contains(r.problems[0], "dev/null") {
+		t.Errorf("a file over MaxBytes should fail by name: %v", r.problems)
+	}
+}

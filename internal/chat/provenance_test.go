@@ -40,8 +40,8 @@ func TestWrittenBySaysWhoInPlainWords(t *testing.T) {
 	for id, want := range map[string]records.Writer{
 		mine:     {Words: "the owner"},
 		token:    {Words: "the owner's API token"},
-		bobs:     {Words: "Bob, another person", Outside: true},
-		imported: {Words: "an import from inbox.mbox", Outside: true},
+		bobs:     {Words: "Bob, another person", Outside: true, Said: "Bob, another person"},
+		imported: {Words: "an import from inbox.mbox", Outside: true, Said: "an import from inbox.mbox"},
 		assisted: {Words: "the owner, then the assistant"},
 		silent:   {Words: "not known: nothing in the activity log says"},
 	} {

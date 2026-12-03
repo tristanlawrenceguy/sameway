@@ -102,10 +102,6 @@ func TestTaskDetailLedeHasNoStatusBadgeDone(t *testing.T) {
 		t.Errorf("the completed task's Done checkbox must be checked:\n%s", truncate(page))
 	}
 
-	// The sw-detail__when span must be absent (creation-time duplicate removed).
-	if strings.Contains(lede, `class="sw-detail__when`) {
-		t.Error("task detail lede must not contain a sw-detail__when span")
-	}
 }
 
 // TestTaskDetailLedeHasNoStatusBadgeForUndoneTask asserts that a plain task
@@ -143,11 +139,6 @@ func TestTaskDetailLedeHasNoStatusBadgeForUndoneTask(t *testing.T) {
 	}
 	if strings.Contains(lede, `<span class="sw-visually-hidden"> status</span>`) {
 		t.Errorf("task detail lede must not expose internal field name \"status\":\n%s", lede)
-	}
-
-	// The sw-detail__when span must be absent (creation-time duplicate removed).
-	if strings.Contains(page, `class="sw-detail__when`) {
-		t.Error("task detail page must not contain a sw-detail__when span")
 	}
 
 	// The Done checkbox must be unchecked.

@@ -44,7 +44,7 @@ func TestWhatIsInARecordIsSaidTheSameEverywhere(t *testing.T) {
 	if len(ledes) != 1 || !strings.Contains(htmltest.VisibleText(ledes[0]), says) {
 		t.Errorf("its page's lede does not say %q", says)
 	}
-	if n := strings.Count(read(page), "3 tasks"); n != 1 {
+	if n := strings.Count(page, "3 tasks"); n != 1 {
 		t.Errorf("its page says the count %d times, want once:\n%s", n, read(page))
 	}
 	// A list on the canvas.

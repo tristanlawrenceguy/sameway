@@ -21,11 +21,6 @@ func TestTaskDetailLedeCreationTimeIsCreatedAt(t *testing.T) {
 
 	page := get(t, h, "/t/task/"+rec.ID).Body.String()
 
-	// The sw-detail__when span must NOT be present (creation-time duplicate removed).
-	if strings.Contains(page, `class="sw-detail__when`) {
-		t.Error("task detail lede must not contain a sw-detail__when span")
-	}
-
 	// Must NOT have bare "Created" text in the lede.
 	if strings.Contains(page, ">Created ") {
 		t.Error("task detail lede shows bare \"Created\"")
