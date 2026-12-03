@@ -95,63 +95,35 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 	}
 	out := s.glanceHTML(facts, o.Chips, boxed)
 
-	// A day read from the thing (when a photo was taken) is not one a
-	// person sets, so a file with none, a document, still says when.
-	read := false
+	// When is said once. A day of its own says it, and so does a count
+	// that carries one (a person's interactions, last today). Else the
+	// record's page says when it was added and who by, and so does its
+	// row, unless its type keeps a day this record has none of: a task
+	// with no day due is not one to date by when it was typed in.
+	said := false
+	for _, f := range facts {
+		said = said || f.Kind == "day" || f.Kind == "count"
+	}
+	read := false // a day read from the thing, a photo's, is not one a person sets
 	if f, ok := t.Field(t.DayField()); ok {
 		read = f.ReadOnly
 	}
-	if !day && !o.Made && (!t.HasDay() || read) {
-		// For Person rows with count facts (interactions), skip: the summary
-		// already contains date context ("1 interaction, last today"). Adding
-		// a second bare <time> would be duplicate and unlabelled.
-		hasCount := false
-		for _, f := range facts {
-			if f.Kind == "count" {
-				hasCount = true
-				break
-			}
-		}
-		if !hasCount {
-			timeHTML := s.happenedAfter("", rec.UpdatedAt, now)
-			if t.Name == records.PersonType || t.Name == records.FileType || !t.HasDay() {
-				out = strings.TrimSpace(out + " " + `<span class="sw-muted">Added ` + timeHTML + `</span>`)
-			} else {
-				out = strings.TrimSpace(out + " " + timeHTML)
-			}
-		}
-	}
-	if o.Made && t.Name != EntryType && t.Name != ReminderType && t.Name != TaskType && t.Name != records.PersonType && t.Name != "email" && t.Name != "event" && t.Name != "interaction" {
-		out = strings.TrimSpace(out + " " + s.whenMade(t, rec, o.From))
-	}
-	// Zero-interaction persons on their own page need an "Added" label in the
-	// lede; Made=true skips the list-row branch that handles this for other
-	// types. Detect count facts so we only add it when there are none — a person
-	// with interactions already shows the date inside the count badge.
-	if o.Made && t.Name == records.PersonType {
-		hasCount := false
-		for _, f := range facts {
-			if f.Kind == "count" {
-				hasCount = true
-				break
-			}
-		}
-		if !hasCount && out == "" {
-			timeHTML := s.happenedAfter("", rec.UpdatedAt, now)
-			out = `<span class="sw-muted">Added ` + timeHTML + `</span>`
-		}
+	if !said && (o.Made || !t.HasDay() || read) {
+		out = strings.TrimSpace(out + " " + s.whenMade(rec, o))
 	}
 	return out
 }
 
-// whenMade says when a record was made, as a person reads a time, and where
-// its words came from when that was not the owner and their assistant: an import, another
-// person, or an action. A file's, a device's or an email's page
-// already says what it is and who sent it. A reader from the internet is not told anyone's name.
-func (s *Server) whenMade(t *schema.Type, rec *store.Record, from string) string {
+// whenMade says when a record was added, as a person reads a time, and on
+// its own page where its words came from when that was not the owner and
+// their assistant (from).
+func (s *Server) whenMade(rec *store.Record, o factOpts) string {
 	line := "Added " + s.happenedAfter("", rec.CreatedAt, s.now())
-	if from != "" {
-		line += " by " + template.HTMLEscapeString(from)
+	if !o.Made {
+		return `<span class="sw-muted">` + line + `</span>`
+	}
+	if o.From != "" {
+		line += " by " + template.HTMLEscapeString(o.From)
 	}
 	return `<span class="sw-detail__when sw-muted sw-small">` + line + `</span>`
 }
@@ -169,37 +141,15 @@ func (s *Server) happened(class string, at, now time.Time) string {
 }
 
 // from is who wrote a record's words, said once on its page, when that
-// was someone other than the owner and their assistant: an import, another
-// person, an action. A file's, a device's or an email's page already says
-// what it is and who sent it. A reader from the internet is not told anyone's name.
+// was someone from outside: an import, another person, an action
+// (records.Writer.Said). A file's, a device's or an email's page already
+// says what it is and who sent it. A reader from the internet is not told
+// anyone's name.
 func (s *Server) from(r *http.Request, t *schema.Type, rec *store.Record) string {
 	if t.Name == FileType || t.Name == devices.DeviceType || t.Name == records.EmailType {
 		return ""
 	}
-	if w := s.app.Chat.For(records.VisitorOf(r.Context())).Writers().Of(t.Name, rec); w.Outside {
-		words := stripRoles(w.Words)
-		if words == "" {
-			return ""
-		}
-		return words
-	}
-	return ""
-}
-
-// stripRoles removes any attribution entry that contains an internal role
-// identifier ("the assistant", "an agent", "the owner") from the joined
-// provenance string, so pages read naturally without machine language.
-func stripRoles(s string) string {
-	parts := strings.Split(s, ", then ")
-	var kept []string
-	for _, p := range parts {
-		if !strings.Contains(p, "the assistant") &&
-			!strings.Contains(p, "an agent") &&
-			!strings.Contains(p, "the owner") {
-			kept = append(kept, p)
-		}
-	}
-	return strings.Join(kept, ", then ")
+	return s.app.Chat.For(records.VisitorOf(r.Context())).Writers().Of(t.Name, rec).Said
 }
 
 // dotOf is the colour a list wears everywhere it appears: the sidebar,

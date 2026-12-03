@@ -2,6 +2,9 @@
 /bin/
 /dist/
 *.exe
+*.test
+# What `-o /dev/null` writes on Windows
+dev/null
 
 # Workspace runtime data (rebuilt from content/ by `sameway import`)
 data.db

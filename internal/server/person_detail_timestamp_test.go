@@ -103,8 +103,4 @@ func TestPersonDetailZeroInteractionShowsAddedLabel(t *testing.T) {
 		t.Errorf("zero-interaction person detail page must contain a <time> element with the added date.\nLede HTML: %s", truncate(lede))
 	}
 
-	// No sw-detail__when span (creation-time metadata) should appear.
-	if strings.Contains(page, `class="sw-detail__when`) {
-		t.Error("zero-interaction person detail page must not have a sw-detail__when span")
-	}
 }

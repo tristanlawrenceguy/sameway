@@ -59,6 +59,7 @@ func main() {
 func run(root string) report {
 	var r report
 	r.add(checkFileSizes(root))
+	r.add(checkBuiltFiles(root))
 	r.add(checkFileNames(root))
 	r.add(checkFuncLengths(root))
 	r.add(checkWallClock(root, wallClock))

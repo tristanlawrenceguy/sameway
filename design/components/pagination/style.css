@@ -1,5 +1,5 @@
-/* The way through a long list a page at a time: Previous, every page by
-   number as a link, Next. The page you are on is filled, not only
+/* The way through a long list a page at a time: Previous, the pages by
+   number with gaps, Next. The page you are on is filled, not only
    coloured; the others show they can be pressed when a pointer is over
    them. On a phone Previous and Next share the top line and the numbers
    have a line of their own, rather than wrapping wherever they fall. */
@@ -12,6 +12,7 @@
 }
 .sw-pagination__page:not([aria-current]):hover, .sw-pagination__step:hover { background: var(--sw-color-bg-muted); }
 .sw-pagination__page[aria-current="page"] { background: var(--sw-color-accent); color: var(--sw-color-accent-fg); font-weight: 700; text-decoration: none; }
+.sw-pagination__gap { padding: 0 var(--sw-space-1); color: var(--sw-color-fg-muted); }
 @media (max-width: 30rem) {
   .sw-pagination__list { order: 1; flex-basis: 100%; }
   .sw-pagination__next { margin-inline-start: auto; }

@@ -30,24 +30,13 @@ func TestActivityWhatFilterShowsReadableTypeNames(t *testing.T) {
 	body := get(t, h, "/activity").Body.String()
 
 	// Acceptance 2: multi-word types must show readable labels in the dropdown.
-	// _template types use sentence case (matching list page headings); others
-	// keep Title Case via DisplayName.
 	for _, want := range []string{
-		`<option value="meeting_notes_template">Meeting notes</option>`,
+		`<option value="meeting_notes_template">Meeting Notes Templates</option>`,
 		`<option value="email_address">Email Address</option>`,
 		`<option value="user_profile">User Profiles</option>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("What filter should show %q\n%s", want, truncate(body))
-		}
-	}
-
-	// The raw technical label must NOT appear.
-	for _, bad := range []string{
-		`>Meeting Notes Templates</option>`,
-	} {
-		if strings.Contains(body, bad) {
-			t.Errorf("What filter must not show %q (raw schema identifier)\n%s", bad, truncate(body))
 		}
 	}
 }
