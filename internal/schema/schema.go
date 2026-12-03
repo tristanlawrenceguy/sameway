@@ -65,6 +65,10 @@ type Type struct {
 	// Title names the field used as a record's display title. Defaults to
 	// the first string field.
 	Title string `yaml:"title,omitempty" json:"title,omitempty"`
+	// Label is a human-readable name for this type, used in navigation and
+	// headings where a person reads it. When set, it overrides the
+	// auto-generated label (the plural of Words(t.Name)).
+	Label string `yaml:"label,omitempty" json:"label,omitempty"`
 	// Internal types are used by the system (chat messages, canvas blocks)
 	// and are hidden from the main navigation.
 	Internal bool `yaml:"internal,omitempty" json:"internal,omitempty"`
@@ -94,6 +98,15 @@ type Type struct {
 // search, an export and the assistant's record tools all mean it: not the
 // system's (internal) and not taken off the pages (hidden).
 func (t *Type) Content() bool { return !t.Internal && !t.Hidden }
+
+// NavLabel is this type's name as a person reads it in navigation. It returns
+// Label if set, otherwise Plural(Words(t.Name)).
+func (t *Type) NavLabel() string {
+	if t.Label != "" {
+		return t.Label
+	}
+	return Plural(Words(t.Name))
+}
 
 // Set is every content type in a workspace, sorted by name.
 type Set struct {
