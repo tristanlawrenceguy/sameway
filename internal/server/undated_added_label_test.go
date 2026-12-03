@@ -11,17 +11,17 @@ import (
 	"testing"
 )
 
-// TestNoteListRowShowsAddedLabel verifies that a note row on /t/note shows an
-// "Added" label before its time element, so screen readers announce "Added
-// today at …am/pm" instead of a bare relative date. (Acceptance 1.)
-func TestNoteListRowShowsAddedLabel(t *testing.T) {
+// TestNoteListRowShowsCreatedLabel verifies that a note row on /t/note shows an
+// "Created" label before its time element, so screen readers announce "Created
+// today at …am/pm" instead of a bare relative date. (Acceptance 1 of task 0377.)
+func TestNoteListRowShowsCreatedLabel(t *testing.T) {
 	t.Parallel()
 
 	_, h := newApp(t)
 
 	var rec struct{ ID string }
 	decode(t, postJSON(t, h, http.MethodPost, "/api/note", map[string]any{
-		"title": "Test note for added label",
+		"title": "Test note for created label",
 	}), &rec)
 
 	body := get(t, h, "/t/note").Body.String()
@@ -36,9 +36,9 @@ func TestNoteListRowShowsAddedLabel(t *testing.T) {
 	}
 	row := body[rowStart : rowStart+rowEnd]
 
-	// The row must contain "Added" immediately before a time element.
-	if !strings.Contains(row, "Added <time") && !strings.Contains(row, "Added<time") {
-		t.Errorf("note list row should show an 'Added' label before the date.\nRow HTML: %s", truncate(row))
+	// The row must contain "Created" immediately before a time element.
+	if !strings.Contains(row, "Created <time") && !strings.Contains(row, "Created<time") {
+		t.Errorf("note list row should show an 'Created' label before the date.\nRow HTML: %s", truncate(row))
 	}
 
 	// The time element must still be present (the date is not removed).
