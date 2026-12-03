@@ -27,7 +27,7 @@ func (s *Server) navList(r *http.Request, t *schema.Type) render.NavItem {
 	href := "/t/" + t.Name
 	sub, here := s.nested(r, t)
 	in := !here && strings.HasPrefix(r.URL.Path, href+"/")
-	link := s.part(ui.Link{Href: href, Label: schema.Plural(t.Name), Current: r.URL.Path == href, Within: in})
+	link := s.part(ui.Link{Href: href, Label: t.NavLabel(), Current: r.URL.Path == href, Within: in})
 	return render.NavItem{HTML: link, Dot: s.dotOf(t.Name), Sub: sub}
 }
 
