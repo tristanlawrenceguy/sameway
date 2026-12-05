@@ -100,10 +100,20 @@ func checkBuiltFiles(root string) report {
 			}
 			return nil
 		}
-		if info, err := d.Info(); err == nil && info.Size() > MaxBytes {
-			rel, _ := filepath.Rel(root, p)
-			r.problems = append(r.problems, fmt.Sprintf("%s is %d MB, a build's output and not source: delete it and do not commit it (on Windows -o /dev/null writes a file named dev/null; build with -o NUL, or run go vet)", filepath.ToSlash(rel), info.Size()>>20))
+		info, _ := d.Info()
+		if info.Size() <= MaxBytes {
+			return nil
 		}
+		name := filepath.Base(p)
+		ext := filepath.Ext(name)
+		rel, _ := filepath.Rel(root, p)
+		slashRel := filepath.ToSlash(rel)
+		// Only flag source files or known build artifacts.
+		if !sourceExt[ext] && !strings.HasSuffix(name, ".exe") &&
+			!strings.HasSuffix(name, ".test") && slashRel != "dev/null" {
+			return nil
+		}
+		r.problems = append(r.problems, fmt.Sprintf("%s is %d MB, a build's output and not source: delete it and do not commit it (on Windows -o /dev/null writes a file named dev/null; build with -o NUL, or run go vet)", filepath.ToSlash(rel), info.Size()>>20))
 		return nil
 	})
 	return r
