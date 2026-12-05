@@ -61,6 +61,10 @@ func Matches(st *store.Store, types *schema.Set, q string, r Reader) (hits []Hit
 			return withWords(on, find(st, types, q, "", false, r)), false
 		}
 	}
+	// When nothing to search for, return everything so an empty query shows all records.
+	if len(Words(q)) == 0 {
+		return allRecords(st, types), false
+	}
 	if hits = find(st, types, q, "", false, r); len(hits) > 0 || len(Words(q)) < 2 {
 		return near(st, types, q, hits, r), false
 	}
