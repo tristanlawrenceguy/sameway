@@ -74,12 +74,13 @@ func TypeYAML(t *Type) ([]byte, error) {
 		fields.Content = append(fields.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: f.Name}, &def)
 	}
 	out := struct {
-		Name        string     `yaml:"name"`
-		Description string     `yaml:"description,omitempty"`
-		Label       string     `yaml:"label,omitempty"`
-		Title       string     `yaml:"title,omitempty"`
-		Hidden      bool       `yaml:"hidden,omitempty"`
-		Fields      *yaml.Node `yaml:"fields"`
+		Name        string `yaml:"name"`
+		Description string `yaml:"description,omitempty"`
+		// Label string for YAML output when serializing a type.
+		Label  string     `yaml:"label,omitempty"`
+		Title  string     `yaml:"title,omitempty"`
+		Hidden bool       `yaml:"hidden,omitempty"`
+		Fields *yaml.Node `yaml:"fields"`
 	}{t.Name, t.Description, t.Label, t.Title, t.Hidden, fields}
 	return yaml.Marshal(out)
 }
