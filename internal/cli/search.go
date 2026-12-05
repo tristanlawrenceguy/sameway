@@ -38,7 +38,11 @@ func (c *ctx) searchCmd() error {
 			if h.Near {
 				close = "  (" + search.Close + ")"
 			}
-			fmt.Fprintf(c.Stdout, "%-8s %s  %s%s\n", h.Type, h.Href, h.Title, close)
+			label := h.TypeLabel
+			if label == "" {
+				label = strings.Replace(h.Type, "_", " ", -1) // fallback for unexpected types
+			}
+			fmt.Fprintf(c.Stdout, "%-8s %s  %s%s\n", label, h.Href, h.Title, close)
 			if h.Snippet != "" {
 				fmt.Fprintf(c.Stdout, "         %s\n", h.Snippet)
 			}
