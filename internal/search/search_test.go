@@ -54,12 +54,12 @@ func TestFindLooksThroughEverythingAPersonHas(t *testing.T) {
 		}
 	}
 
-	// Every word must appear; case does not matter; blank finds nothing.
+	// Every word must appear; case does not matter; blank returns all records.
 	if two, _ := search.Matches(st, types, "Plumber Tuesday", search.Reader{Now: time.Now()}); len(two) != 1 || two[0].Title != "Garden" {
 		t.Errorf("all words must match, got %+v", two)
 	}
-	if none, _ := search.Matches(st, types, "   ", search.Reader{Now: time.Now()}); none != nil {
-		t.Errorf("a blank search finds nothing, got %+v", none)
+	if all, _ := search.Matches(st, types, "   ", search.Reader{Now: time.Now()}); len(all) < 3 {
+		t.Errorf("a blank search should return all records, got %d", len(all))
 	}
 }
 
