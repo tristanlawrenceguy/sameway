@@ -52,15 +52,10 @@ func TestWhenMadeHasNoBareCreatedAtLabel(t *testing.T) {
 				t.Errorf("%s detail page must not contain a nested <span> in the whenMade area; got:\n%s", rec.typ, whenMadeContent)
 			}
 
-			// The <time> element must be inside the outer span (after the verb label).
-			// Note says "Created", everything else still says "Added".
-			wantLabel := "Added"
-			if rec.typ == "note" {
-				wantLabel = "Created"
-			}
-			re := regexp.MustCompile(`<span class="sw-detail__when[^"]*">` + wantLabel + ` <time datetime="`)
+			// The <time> element must be inside the outer span (after the "Added" label).
+			re := regexp.MustCompile(`<span class="sw-detail__when[^"]*">Added <time datetime="`)
 			if !re.MatchString(page) {
-				t.Errorf("%s detail page should have an \"%s\" label before <time> inside the sw-detail__when span; got:\n%s", rec.typ, wantLabel, whenMadeContent)
+				t.Errorf("%s detail page should have an \"Added\" label before <time> inside the sw-detail__when span; got:\n%s", rec.typ, whenMadeContent)
 			}
 
 			// The outer whenMade structure must still exist.
