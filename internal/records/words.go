@@ -58,6 +58,9 @@ func counted(target, detail string) bool {
 	if !ok || n == "" || target == "" || strings.Trim(n, "0123456789") != "" {
 		return false
 	}
+	// counted: check against Words and Plural of the raw name. A custom label
+	// is not stored in activity entries, so these checks stay with the type's
+	// canonical words/plural form for matching what was actually written.
 	return strings.HasPrefix(rest, schema.Words(target)) || strings.HasPrefix(rest, schema.Plural(target))
 }
 

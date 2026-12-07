@@ -53,7 +53,11 @@ func (s *Server) say(props, fields map[string]any, href string) {
 		props["undoes"] = true
 	}
 	if w.Target != "" {
-		props["target"] = schema.Words(w.Target)
+		if t, ok := s.app.Types.Get(w.Target); ok {
+			props["target"] = t.DisplayLabel(false)
+		} else {
+			props["target"] = schema.Words(w.Target)
+		}
 	}
 	detail := w.Detail
 
@@ -90,7 +94,11 @@ func (s *Server) say(props, fields map[string]any, href string) {
 			refType := parts[0]
 			refID := parts[1]
 			if refType != "" && refID != "" {
-				props["target"] = schema.Words(refType)
+				if t, ok := s.app.Types.Get(refType); ok {
+					props["target"] = t.DisplayLabel(false)
+				} else {
+					props["target"] = schema.Words(refType)
+				}
 				if t, ok := s.app.Types.Get(refType); ok {
 					if rec, err := s.app.Store.Get(t.Name, refID); err == nil {
 						if title := s.title(t, rec); title != "" {

@@ -25,7 +25,7 @@ func (s *Server) addButton(t *schema.Type) template.HTML {
 		return ""
 	}
 	return s.form(ui.Form{Action: "/t/" + t.Name + "/add", Class: "sw-add",
-		Button: &ui.Button{Label: addLabel(schema.Words(t.Name)), Variant: ui.Secondary}})
+		Button: &ui.Button{Label: addLabel(t.DisplayLabel(false)), Variant: ui.Secondary}})
 }
 
 // addRecord makes a new record with its name to change, and opens it for
@@ -40,7 +40,7 @@ func (s *Server) addRecord(w http.ResponseWriter, r *http.Request) {
 	}
 	fields := map[string]any{}
 	if name := titleField(t); name != "" {
-		fields[name] = "New " + schema.Words(t.Name)
+		fields[name] = "New " + t.DisplayLabel(false)
 	}
 	rec, act, err := records.WriteAs(s.app.Store, s.who(r), "created", t.Name, "", fields)
 	if err != nil {

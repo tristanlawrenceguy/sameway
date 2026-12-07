@@ -75,7 +75,7 @@ func (s *Service) DocumentLinks(r *http.Request, t *schema.Type, rec *store.Reco
 		items = append(items, item)
 	}
 	// Named by what it is of, not its title, which the heading says once.
-	return string(s.Component("export", map[string]any{"what": "this " + schema.Words(t.Name), "items": items}))
+	return string(s.Component("export", map[string]any{"what": "this " + t.DisplayLabel(false), "items": items}))
 }
 
 // exportDocument answers /export/<type>/<id>.<ext>.
@@ -92,7 +92,7 @@ func (s *Service) exportDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !slices.Contains(recordFormats(t, rec), ext) {
-		http.Error(w, "this "+schema.Words(t.Name)+" can be taken out as ."+strings.Join(recordFormats(t, rec), ", ."), http.StatusNotFound)
+		http.Error(w, "this "+t.DisplayLabel(false)+" can be taken out as ."+strings.Join(recordFormats(t, rec), ", ."), http.StatusNotFound)
 		return
 	}
 	body, typ, err := s.recordFile(r, t, rec, ext)
