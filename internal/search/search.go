@@ -31,6 +31,9 @@ type Hit struct {
 	Near bool `json:"near,omitempty"`
 	// score orders hits: a title match before a body match.
 	score int
+	// TypeLabel is the human-readable label for this hit's type (e.g., "Tasks"),
+	// from schema.Type.NavLabel(): custom Label if set, otherwise Plural(Words(name)).
+	TypeLabel string `json:"type_label"`
 }
 
 // Skip names the types that are history, not a person's content.
@@ -168,7 +171,7 @@ func match(t *schema.Type, rec *store.Record, words []string, some bool, r Reade
 	if found == 0 {
 		return Hit{}, false
 	}
-	h := Hit{Type: t.Name, ID: rec.ID, Title: title, Snippet: snippet(body, words), score: score}
+	h := Hit{Type: t.Name, TypeLabel: t.NavLabel(), ID: rec.ID, Title: title, Snippet: snippet(body, words), score: score}
 	if t.Name == "block" {
 		h.Href = "/canvas/" + rec.ID
 	} else {

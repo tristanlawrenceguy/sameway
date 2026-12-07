@@ -135,7 +135,7 @@ func searchForm(s *Server, label, hint, q, only string) string {
 // and the words around the match. told tells it from another result with
 // its title and kind, or is "".
 func (s *Server) hitItem(h search.Hit, words []string, told string) string {
-	typeEsc := template.HTMLEscapeString(capitalize(schema.Words(h.Type)))
+	typeEsc := template.HTMLEscapeString(h.TypeLabel)
 	if h.Near {
 		typeEsc += ", " + search.Close // found by what it is about (search_meaning.go)
 	}
