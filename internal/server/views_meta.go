@@ -114,16 +114,13 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 	return out
 }
 
-// whenMade says when a record was made, as a person reads a time, and on
+// whenMade says when a record was added, as a person reads a time, and on
 // its own page where its words came from when that was not the owner and
-// their assistant (from). The verb comes from the record type: notes say
-// "Created", everything else still says "Added".
+// their assistant (from). One word, Added, for every kind of record: a
+// note that says Created beside a habit that says Added reads as two
+// different facts.
 func (s *Server) whenMade(rec *store.Record, o factOpts) string {
-	verb := "Added"
-	if rec.Type == "note" {
-		verb = "Created"
-	}
-	line := verb + " " + s.happenedAfter("", rec.CreatedAt, s.now())
+	line := "Added " + s.happenedAfter("", rec.CreatedAt, s.now())
 	if !o.Made {
 		return `<span class="sw-muted">` + line + `</span>`
 	}
