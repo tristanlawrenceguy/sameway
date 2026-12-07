@@ -98,7 +98,16 @@ func Sentence(st *store.Store, f map[string]any) string {
 	}
 	parts = append(parts, c.Action)
 	if c.Component != "" && !counted(c.Component, c.Detail) { // words.go
-		parts = append(parts, schema.Words(personWord(c.Component)))
+		name := personWord(c.Component)
+		if name == c.Component { // not a synonym like "canvas" → "tab"
+			if t, ok := st.Types().Get(c.Component); ok {
+				parts = append(parts, t.DisplayLabel(false))
+			} else {
+				parts = append(parts, schema.Words(name))
+			}
+		} else {
+			parts = append(parts, name)
+		}
 	}
 	if c.Detail != "" && c.Action == "said" {
 		parts = append(parts, stripJSONLike(c.Detail))

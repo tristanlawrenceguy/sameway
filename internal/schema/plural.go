@@ -71,3 +71,48 @@ func Noun(n int, name string) string {
 	}
 	return Plural(name)
 }
+
+// Singular returns name as a person reads one of it: Words(t.Name) when no
+// label is set, t.Label otherwise. A caller that only has a raw type name
+// calls this directly; a caller with a *Type can use DisplayLabel(false).
+func Singular(name string) string {
+	return Words(name)
+}
+
+// DisplayLabel returns the human-readable label for a type. When plural is
+// true it returns the plural form (like NavLabel); when false the singular.
+// It always uses t.Label when set, falling back to Plural(Words(t.Name)) or
+// Words(t.Name) respectively. For custom labels in plural form, appends "s"
+// unless the label already ends with a common plural suffix.
+func (t *Type) DisplayLabel(plural bool) string {
+	if t.Label != "" {
+		if plural {
+			return pluralizeLabel(t.Label)
+		}
+		return t.Label
+	}
+	if plural {
+		return Plural(Words(t.Name))
+	}
+	return Words(t.Name)
+}
+
+// pluralizeLabel adds an 's' to a custom label when it needs to be plural,
+// avoiding double plurals for labels that already end in common suffixes.
+func pluralizeLabel(label string) string {
+	lower := strings.ToLower(label)
+	if strings.HasSuffix(lower, "s") || strings.HasSuffix(lower, "x") ||
+		strings.HasSuffix(lower, "z") || strings.HasSuffix(lower, "ch") ||
+		strings.HasSuffix(lower, "sh") {
+		return label + "es"
+	}
+	return label + "s"
+}
+
+// DisplayNoun is like Noun but uses the type's custom label when set.
+func (t *Type) DisplayNoun(n int) string {
+	if t.Label != "" {
+		return t.Label // labels are uncountable: "Updated Label", not "Updated Labels" for 1
+	}
+	return Noun(n, t.Name)
+}

@@ -38,11 +38,11 @@ func (s *Server) listPage(w http.ResponseWriter, r *http.Request) {
 	b.WriteString(string(listNotRead(t, r.URL.Query()))) // list_not_read.go
 	if len(where) > 0 || order != "" {
 		if err != nil {
-			fmt.Fprintf(&b, `<p class="sw-muted">%s</p><p>%s</p>`, template.HTMLEscapeString(refusedSaid(t, err)), s.part(ui.Link{Href: "/t/" + t.Name, Label: "See all " + schema.Plural(t.Name), Look: ui.LookButton}))
-			s.page(w, r, schema.Plural(t.Name), template.HTML(b.String()), pageOptions{Status: http.StatusBadRequest})
+			fmt.Fprintf(&b, `<p class="sw-muted">%s</p><p>%s</p>`, template.HTMLEscapeString(refusedSaid(t, err)), s.part(ui.Link{Href: "/t/" + t.Name, Label: "See all " + t.DisplayLabel(true), Look: ui.LookButton}))
+			s.page(w, r, t.DisplayLabel(true), template.HTML(b.String()), pageOptions{Status: http.StatusBadRequest})
 			return
 		}
-		fmt.Fprintf(&b, `<p class="sw-muted">%s. %s</p>`, template.HTMLEscapeString(listSaid(t, len(recs), query.WordsIn(s.app.Store, t, where, s.now().Location()), order)), s.part(ui.Link{Href: "/t/" + t.Name, Label: "See all " + schema.Plural(t.Name), Look: ui.LookButton}))
+		fmt.Fprintf(&b, `<p class="sw-muted">%s. %s</p>`, template.HTMLEscapeString(listSaid(t, len(recs), query.WordsIn(s.app.Store, t, where, s.now().Location()), order)), s.part(ui.Link{Href: "/t/" + t.Name, Label: "See all " + t.DisplayLabel(true), Look: ui.LookButton}))
 	}
 	if err != nil {
 		s.fail(w, err)
@@ -57,11 +57,11 @@ func (s *Server) listPage(w http.ResponseWriter, r *http.Request) {
 	if len(recs) == 0 && (len(where) > 0 || order != "") {
 		// Some exist and none matched: not the first-use words, which would
 		// say there are none, but what was looked for and the way back.
-		b.WriteString(string(s.part(ui.Empty{Title: "No matching " + schema.Plural(t.Name), Message: "None where " + query.WordsIn(s.app.Store, t, where, s.now().Location()) + ". Try fewer conditions, or",
-			Action: &ui.EmptyAction{Href: "/t/" + t.Name, Label: "see all " + schema.Plural(t.Name)}})))
+		b.WriteString(string(s.part(ui.Empty{Title: "No matching " + t.DisplayLabel(true), Message: "None where " + query.WordsIn(s.app.Store, t, where, s.now().Location()) + ". Try fewer conditions, or",
+			Action: &ui.EmptyAction{Href: "/t/" + t.Name, Label: "see all " + t.DisplayLabel(true)}})))
 	} else if len(recs) == 0 {
-		prompt := "Create a " + schema.Words(t.Name) + "."
-		b.WriteString(string(s.part(ui.Empty{Title: "No " + schema.Plural(t.Name) + " yet", Message: "Add one yourself, or",
+		prompt := "Create a " + t.DisplayLabel(false) + "."
+		b.WriteString(string(s.part(ui.Empty{Title: "No " + t.DisplayLabel(true) + " yet", Message: "Add one yourself, or",
 			Action: &ui.EmptyAction{Href: "/chat?prompt=" + url.PathEscape(prompt), Label: "ask the assistant"}})))
 	} else if t.Name == HabitType && len(where) == 0 && order == "" {
 		// Habits are where each stands this period, and a press to log:
@@ -74,13 +74,13 @@ func (s *Server) listPage(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if len(archived) > 0 {
-			b.WriteString(`<h2 class="sw-group">Archived <span class="sw-group__count">` + fmt.Sprint(len(archived)) + `<span class="sw-visually-hidden"> ` + schema.Noun(len(archived), t.Name) + `</span></span></h2>`)
+			b.WriteString(`<h2 class="sw-group">Archived <span class="sw-group__count">` + fmt.Sprint(len(archived)) + `<span class="sw-visually-hidden"> ` + t.DisplayNoun(len(archived)) + `</span></span></h2>`)
 			b.WriteString(s.rows(t, archived, s.now()))
 		}
 	} else {
 		pg = pageOf(r, len(recs), listPageSize)
 		b.WriteString(s.rows(t, recs[pg.lo:pg.hi], s.now()))
-		b.WriteString(string(s.pageNav(r, pg, "Pages of "+schema.Plural(t.Name))))
+		b.WriteString(string(s.pageNav(r, pg, "Pages of "+t.DisplayLabel(true))))
 	}
 	// A new one by hand, and records from a file a person already has,
 	// each said once, quietly, below the list. The Add button label —
@@ -99,7 +99,7 @@ func (s *Server) listPage(w http.ResponseWriter, r *http.Request) {
 	if records.VisitorOf(r.Context()).Access != records.Public {
 		b.WriteString(string(s.recentActivityAbout(5, "/t/"+t.Name, func(target, _ string) bool { return target == t.Name })))
 	}
-	name := capitalize(schema.Plural(t.Name))
+	name := capitalize(t.DisplayLabel(true))
 	s.page(w, r, name, template.HTML(b.String()), pageOptions{JSONURL: "/api/" + t.Name, Said: pg.title(name), Lede: s.listLede(t, recs), Dot: s.dotOf(t.Name)}) // keep_one.go
 }
 
@@ -195,7 +195,7 @@ func (s *Server) detailPage(w http.ResponseWriter, r *http.Request) {
 	// log, and a kept kind such as a payment, are Sameway's: never edited
 	// or deleted, on a page as over the API, so neither is offered.
 	if t.Name != records.ActivityType && !t.Kept {
-		b.WriteString(`<div class="sw-bar sw-quiet">` + s.handoff(r, relate.Page(t.Name, rec.ID)) + string(s.form(ui.Form{Action: "/t/" + t.Name + "/" + rec.ID + "/delete", Button: &ui.Button{Label: "Delete " + schema.Words(t.Name), Variant: ui.Quiet}})) + `</div>`)
+		b.WriteString(`<div class="sw-bar sw-quiet">` + s.handoff(r, relate.Page(t.Name, rec.ID)) + string(s.form(ui.Form{Action: "/t/" + t.Name + "/" + rec.ID + "/delete", Button: &ui.Button{Label: "Delete " + t.DisplayLabel(false), Variant: ui.Quiet}})) + `</div>`)
 		b.WriteString(s.editFields(t, rec))
 	}
 	b.WriteString(`</div>`)
@@ -218,7 +218,7 @@ func (s *Server) detailPage(w http.ResponseWriter, r *http.Request) {
 	// title, which has one line, is shortened.
 	s.page(w, r, s.title(t, rec), template.HTML(b.String()), pageOptions{
 		Said:         trim.Title(s.title(t, rec)),
-		Kicker:       s.crumbs("/t/"+t.Name, capitalize(schema.Plural(t.Name)), "", s.dotOf(t.Name)),
+		Kicker:       s.crumbs("/t/"+t.Name, capitalize(t.DisplayLabel(true)), "", s.dotOf(t.Name)),
 		Lede:         s.lede(r, t, rec),
 		JSONURL:      "/api/" + t.Name + "/" + rec.ID,
 		ExtraScripts: detailPageExtraScripts,
