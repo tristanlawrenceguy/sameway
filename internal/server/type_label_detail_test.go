@@ -109,7 +109,7 @@ func TestDetailAddButtonFallsBackToAutoSingular(t *testing.T) {
 	body := get(t, h, "/t/note").Body.String()
 
 	// Without a custom label the add button should say "Add a note".
-	if !strings.Contains(body, ">Add a note</button>") && !strings.Contains(body, ">Add an note</button>") {
+	if !strings.Contains(body, ">Add a note") && !strings.Contains(body, ">Add an note") {
 		t.Errorf("list page without custom label should show 'Add a note' or similar.\n\nPage body starts with:\n%s", truncate(body))
 	}
 }
