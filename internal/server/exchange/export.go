@@ -85,9 +85,9 @@ func (s *Service) ExportLinks(t *schema.Type, q url.Values, recs []*store.Record
 	for _, f := range export.For(t) {
 		items = append(items, map[string]any{"href": "/export/" + t.Name + "." + f.Ext + query, "format": f.Ext, "size": s.exportSize(f, t, recs)})
 	}
-	what := "these " + fmt.Sprint(len(recs)) + " " + schema.Plural(t.Name)
+	what := "these " + fmt.Sprint(len(recs)) + " " + t.DisplayLabel(true)
 	if len(recs) == 1 {
-		what = "this " + schema.Words(t.Name)
+		what = "this " + t.DisplayLabel(false)
 	}
 	return string(s.Component("export", map[string]any{"what": what, "items": items}))
 }

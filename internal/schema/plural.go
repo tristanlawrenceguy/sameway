@@ -98,13 +98,18 @@ func (t *Type) DisplayLabel(plural bool) string {
 }
 
 // pluralizeLabel adds an 's' to a custom label when it needs to be plural,
-// avoiding double plurals for labels that already end in common suffixes.
+// leaving labels that already look plural unchanged. A last word ending in
+// s, x, z, ch or sh is taken to be plural already (notes, boxes, series).
 func pluralizeLabel(label string) string {
-	lower := strings.ToLower(label)
-	if strings.HasSuffix(lower, "s") || strings.HasSuffix(lower, "x") ||
-		strings.HasSuffix(lower, "z") || strings.HasSuffix(lower, "ch") ||
-		strings.HasSuffix(lower, "sh") {
-		return label + "es"
+	words := strings.Fields(strings.ToLower(label))
+	if len(words) == 0 {
+		return label + "s"
+	}
+	last := words[len(words)-1]
+	if strings.HasSuffix(last, "s") || strings.HasSuffix(last, "x") ||
+		strings.HasSuffix(last, "z") || strings.HasSuffix(last, "ch") ||
+		strings.HasSuffix(last, "sh") {
+		return label // already looks plural
 	}
 	return label + "s"
 }

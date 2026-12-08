@@ -47,5 +47,5 @@ func listNotRead(t *schema.Type, q url.Values) template.HTML {
 		to.Set("order", o)
 	}
 	return template.HTML(`<p class="sw-muted">This list does not read ` + template.HTMLEscapeString(strings.Join(asked, " or ")) +
-		` in its address, so it shows every ` + template.HTMLEscapeString(schema.Words(t.Name)) + `. <a class="sw-link" href="/t/` + t.Name + `?` + template.HTMLEscapeString(to.Encode()) + `">Show only those</a></p>`)
+		` in its address, so it shows every ` + template.HTMLEscapeString(t.DisplayLabel(false)) + `. <a class="sw-link" href="/t/` + t.Name + `?` + template.HTMLEscapeString(to.Encode()) + `">Show only those</a></p>`)
 }
