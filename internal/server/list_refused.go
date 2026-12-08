@@ -18,7 +18,7 @@ func refusedSaid(t *schema.Type, err error) string {
 		return "This list could not be shown that way."
 	}
 	can := strings.Join(query.Narrowable(t), ", ")
-	plural := schema.Plural(t.Name)
+	plural := t.DisplayLabel(true)
 	switch {
 	case r.Field == "":
 		return fmt.Sprintf("“%s” is not a way to narrow %s. They can be narrowed by %s.", r.Text, plural, can)

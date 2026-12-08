@@ -162,7 +162,7 @@ func (s *Service) ImportLinks(t *schema.Type) string {
 	if !Importable(t) {
 		return ""
 	}
-	out := `<p class="sw-quiet-row">` + string(s.Part(ui.Link{Href: "/t/" + t.Name + "/import", Label: "Import", Context: schema.Plural(t.Name), Look: ui.LookButton}))
+	out := `<p class="sw-quiet-row">` + string(s.Part(ui.Link{Href: "/t/" + t.Name + "/import", Label: "Import", Context: t.DisplayLabel(true), Look: ui.LookButton}))
 	if t.Name == "task" || t.Name == "note" {
 		out += " " + string(s.Part(ui.Link{Href: "/bring", Label: "Bring yours from another app"}))
 	}

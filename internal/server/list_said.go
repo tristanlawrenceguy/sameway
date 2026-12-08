@@ -7,7 +7,7 @@ import "github.com/tristanlawrenceguy/sameway/internal/schema"
 // It was "%d matching %s%s", and with no condition read "37 matching , at
 // largest or newest first" (crew finding 0751).
 func listSaid(t *schema.Type, n int, where, order string) string {
-	out := schema.Count(n, t.Name)
+	out := countText(n, t)
 	if where != "" {
 		out += ", " + where
 	}

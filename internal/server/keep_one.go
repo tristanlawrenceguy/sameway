@@ -37,7 +37,7 @@ func (s *Server) listLede(t *schema.Type, recs []*store.Record) template.HTML {
 	}
 	for _, g := range twins[:min(twinsShown, len(twins))] {
 		name := s.title(t, g[0])
-		words := fmt.Sprintf("%s called %s, and nothing tells them apart.", capitalize(schema.Count(len(g), t.Name)), name)
+		words := fmt.Sprintf("%s called %s, and nothing tells them apart.", capitalize(countText(len(g), t)), name)
 		lede += template.HTML(`<div class="sw-lede sw-cluster sw-reveal`+quiet+`"><span>`+template.HTMLEscapeString(words)+`</span><span class="sw-cluster sw-quiet">`) +
 			s.form(ui.Form{Action: "/t/" + t.Name + "/" + g[0].ID + "/keep-one", From: "/t/" + t.Name,
 				Button: &ui.Button{Label: "Keep the newest", Context: name, Variant: ui.Secondary}}) +
@@ -72,5 +72,5 @@ func (s *Server) keepOneForm(w http.ResponseWriter, r *http.Request) {
 		s.failed(w, r, "Not merged", err, list)
 		return
 	}
-	s.tellAt(w, r, outcome{Title: "Merged", Text: fmt.Sprintf("%d %s called %s are one now.", len(others)+1, schema.Plural(t.Name), name), Undo: act, Of: detail}, web.BackOf(r, list))
+	s.tellAt(w, r, outcome{Title: "Merged", Text: fmt.Sprintf("%d %s called %s are one now.", len(others)+1, t.DisplayLabel(true), name), Undo: act, Of: detail}, web.BackOf(r, list))
 }

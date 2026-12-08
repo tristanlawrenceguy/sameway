@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"html/template"
 	"net/http"
 	"strings"
@@ -33,11 +34,21 @@ func (s *Server) lede(r *http.Request, t *schema.Type, rec *store.Record) templa
 	return template.HTML(`<div class="sw-lede">` + box + " " + s.facts(t, rec, factOpts{Made: true, Boxed: box != "", Chips: true, From: s.from(r, t, rec)}) + `</div>`)
 }
 
+// countText says "N <label>" or "1 <label>" using the type's label-aware
+// plural/singular forms. It is a helper for howMany and listSaid, which
+// both need to show counts with custom labels instead of raw names.
+func countText(n int, t *schema.Type) string {
+	if n == 1 {
+		return "1 " + t.DisplayLabel(false)
+	}
+	return fmt.Sprint(n) + " " + t.DisplayLabel(true)
+}
+
 // howMany says how many there are under a listing's title, and how many
 // of them are done when the type keeps that, in the words a record says
 // what is in it (records/glance_count.go).
 func howMany(t *schema.Type, recs []*store.Record) template.HTML {
-	text := schema.Count(len(recs), t.Name)
+	text := countText(len(recs), t)
 	if f := t.DoneField(); f != nil {
 		done := 0
 		for _, rec := range recs {
