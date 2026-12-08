@@ -25,7 +25,7 @@ func (s *Server) addButton(t *schema.Type) template.HTML {
 		return ""
 	}
 	return s.form(ui.Form{Action: "/t/" + t.Name + "/add", Class: "sw-add",
-		Button: &ui.Button{Label: addLabel(t.DisplayLabel(false)), Variant: ui.Secondary}})
+		Button: &ui.Button{Label: addLabel(t.DisplayLabel(false)), Context: strings.ToLower(t.Name), Variant: ui.Secondary}})
 }
 
 // addRecord makes a new record with its name to change, and opens it for
@@ -87,12 +87,13 @@ func titleField(t *schema.Type) string {
 }
 
 // addLabel builds a button label for adding records: "Add an action" or
-// "Add a note", trimmed to three words total when it would be longer. A
-// name of two words goes without its article, "Add test type", so the
-// name is whole and not cut to "Add a test".
+// "Add a note". Multi-word names are used whole ("Add test type", "Add
+// Updated Label"), since the name already omits its article and stays
+// short. Single-word names get "a"/"an" added, trimmed to three words
+// when they would be longer.
 func addLabel(name string) string {
 	if len(strings.Fields(name)) > 1 {
-		return trimLabel("Add " + name)
+		return "Add " + name
 	}
 	var label string
 	if strings.HasPrefix(strings.ToLower(name), "a") ||
