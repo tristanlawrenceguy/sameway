@@ -162,7 +162,8 @@ func TestRepeatedTitlesAreToldApartInSearchAndTheLog(t *testing.T) {
 }
 
 // Notes have no day: they are told apart by which came first (first of 2),
-// the same words on their list and in the log.
+// the same words on their list and in the log. The first is bare; the rest
+// carry an ordinal label ("second of 2"), never a raw timestamp or id.
 func TestUndatedTwinsAreToldApartByWhichCameFirst(t *testing.T) {
 	t.Parallel()
 	_, h := newApp(t)
@@ -171,7 +172,7 @@ func TestUndatedTwinsAreToldApartByWhichCameFirst(t *testing.T) {
 	}
 	list := get(t, h, "/t/note").Body.String()
 	if same := sameNames(t, list); len(same) > 0 {
-		t.Errorf("notes share a name: %v", same)
+		t.Errorf("two notes alike share a name: %v", same)
 	}
 	var told []string
 	for _, n := range names(t, list, "link") {
@@ -179,8 +180,12 @@ func TestUndatedTwinsAreToldApartByWhichCameFirst(t *testing.T) {
 			told = append(told, strings.TrimPrefix(n, "Meeting notes "))
 		}
 	}
-	if len(told) != 2 || !strings.Contains(told[0], "(added ") && !strings.Contains(told[0], " of 2)") || strings.Contains(strings.Join(told, ""), "(id ") {
-		t.Fatalf("two notes alike are told apart by when they were added or which came first, never an id: %q", told)
+	// The first twin is bare; only the second carries a suffix.
+	if len(told) != 1 || !strings.Contains(told[0], " of 2)") {
+		t.Fatalf("the non-first duplicate note link should carry 'second of 2'; got: %q", told)
+	}
+	if strings.Contains(strings.Join(told, ""), "(id ") {
+		t.Fatalf("two notes alike are told apart by id instead of ordinal: %q", told)
 	}
 	log := names(t, get(t, h, "/activity").Body.String(), "button")
 	for _, w := range told {
@@ -210,7 +215,8 @@ func TestABoardNamesEachCardsChoiceAfterIt(t *testing.T) {
 				n++
 			}
 		}
-		if n != 2 {
+		// First card is bare; only the second carries apart text.
+		if n != 1 {
 			t.Errorf("each card's %s is named after it: %q", kind, names(t, page, kind))
 		}
 	}
@@ -243,7 +249,7 @@ func TestACalendarTellsLikeEventsApartByTheirDays(t *testing.T) {
 }
 
 // Undated types (notes) use clean ordinal labels, not timestamp suffixes.
-// Duplicate titles are told apart by "first of N", never "(added …)".
+// First is bare, rest carry ordinal labels ("second of 3"), never "(added …)".
 func TestUndatedTwinsUseOrdinalDisambiguationNotTimestamps(t *testing.T) {
 	t.Parallel()
 	_, h := newApp(t)
@@ -260,12 +266,13 @@ func TestUndatedTwinsUseOrdinalDisambiguationNotTimestamps(t *testing.T) {
 			told = append(told, strings.TrimPrefix(n, "Dentist appointment "))
 		}
 	}
-	if len(told) != 3 {
-		t.Fatalf("expected three disambiguated links, got %d: %q", len(told), told)
+	// First twin is bare; second and third carry ordinal suffixes.
+	if len(told) != 2 {
+		t.Fatalf("expected two disambiguated links (second/third of 3), got %d: %q", len(told), told)
 	}
-	for i, w := range told {
+	for _, w := range told {
 		if !strings.Contains(w, " of 3)") {
-			t.Errorf("link %d context %q should contain ' of 3)'; notes with duplicate titles use ordinal labels like first/second/third of N, not timestamp suffixes", i+1, w)
+			t.Errorf("link context %q should contain ' of 3)'; notes with duplicate titles use ordinal labels like second/third of N, not timestamp suffixes", w)
 		}
 	}
 	if strings.Contains(list, "(added ") {

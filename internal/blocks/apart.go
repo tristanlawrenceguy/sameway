@@ -31,8 +31,8 @@ import (
 // way may leave one item without words, which is then the plain one.
 //
 // rank, when given, orders the ones that nothing tells apart for their
-// number, first to last: when each was added, so a note is "the first of
-// 2" in its list and in the log alike, whichever order each shows them in.
+// number, first to last: when each was added, so a note's second is
+// "second of 2" in its list and in the log alike; the first stays bare.
 func Apart(names []string, ways func(i int) []string, rank ...func(i int) string) []string {
 	out := make([]string, len(names))
 	groups := map[string][]int{}
@@ -89,7 +89,11 @@ func Apart(names []string, ways func(i int) []string, rank ...func(i int) string
 			if len(rank) > 0 {
 				sort.SliceStable(ordered, func(x, y int) bool { return rank[0](ordered[x]) < rank[0](ordered[y]) })
 			}
+			// The first item is left bare; the rest get an ordinal label.
 			for j, i := range ordered {
+				if j == 0 {
+					continue
+				}
 				out[i] = ordinal(j+1) + " of " + fmt.Sprint(len(g))
 			}
 		}
@@ -99,7 +103,8 @@ func Apart(names []string, ways func(i int) []string, rank ...func(i int) string
 
 // RecordWays is what tells one record from another with its title: the
 // day that matters to it (due tomorrow). Undated types have no day field,
-// so they skip straight to ordinal ranking ("first of N"). For dated types
+// so they skip straight to ordinal ranking for duplicates; the first of a
+// group stays bare and only the second onward gets "second of N". For dated types
 // the ways are: due date, when added (minute), when added (second).
 func (ws *Workspace) RecordWays(t *schema.Type, rec *store.Record) []string {
 	if t.DayField() == "" {

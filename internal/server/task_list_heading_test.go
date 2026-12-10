@@ -47,10 +47,10 @@ func TestUndatedTaskTwinsAlsoKeepApartOutsideHeadingLink(t *testing.T) {
 		t.Errorf("apart text is still visible inside a heading link (acceptance 1/2)\n%s", truncate(page))
 	}
 
-	// Both twins must have apart text in their aria-labels.
+	// The first twin is bare; only the second has apart text in its aria-label.
 	ariaCount := strings.Count(page, `aria-label="Call plumber (`)
-	if ariaCount < 2 {
-		t.Errorf("expected at least 2 task links with apart text in aria-label, got %d\n%s", ariaCount, truncate(page))
+	if ariaCount < 1 {
+		t.Errorf("expected at least 1 task link with apart text in aria-label (second of 2), got %d\n%s", ariaCount, truncate(page))
 	}
 }
 
