@@ -111,6 +111,7 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 	// record's page says when it was added and who by, and so does its
 	// row, unless its type keeps a day this record has none of: a task
 	// with no day due is not one to date by when it was typed in.
+	// Undated duplicates are told apart by ordinals ("first of 2", etc.)
 	said := false
 	for _, f := range facts {
 		said = said || f.Kind == "day" || f.Kind == "count"

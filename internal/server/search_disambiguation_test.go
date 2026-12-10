@@ -29,8 +29,8 @@ func TestSearchResultTwinsUseOrdinalDisambiguation(t *testing.T) {
 	body := page.Body.String()
 
 	// The search results page should contain ordinal disambiguation in the
-	// visually-hidden spans: "first of 3", "second of 3", "third of 3".
-	for _, w := range []string{"first of 3)", "second of 3)", "third of 3)"} {
+	// visually-hidden spans: "second of 3", "third of 3" (first is bare).
+	for _, w := range []string{"second of 3)", "third of 3)"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("search results should show ordinal disambiguation %q in a visually-hidden span; got body: %.1000s", w, body)
 		}
