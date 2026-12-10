@@ -40,9 +40,9 @@ func TestUndatedTaskTwinsAlsoKeepApartOutsideHeadingLink(t *testing.T) {
 	}
 	page := get(t, h, "/t/task").Body.String()
 
-	// Undated twins are told apart by ordinal ("first of 2") or "(added ...)"
-	// depending on timestamp resolution. This text must not be inside any
-	// heading <a> tag; it goes into the aria-label instead (acceptance 1/2).
+	// Undated twins are told apart by ordinal labels ("first of 2"), never
+	// "(added …)". This text must not be inside any heading <a> tag; it goes
+	// into the aria-label instead (acceptance 1/2).
 	if strings.Contains(page, `>Call plumber<span class="sw-visually-hidden">`) {
 		t.Errorf("apart text is still visible inside a heading link (acceptance 1/2)\n%s", truncate(page))
 	}
