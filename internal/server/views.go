@@ -259,6 +259,12 @@ func (s *Server) fieldItem(t *schema.Type, f schema.Field, v any, val string) ma
 		return map[string]any{"label": f.Display(), "value": names, "prop": f.Name, "source": names}
 	}
 	item := map[string]any{"label": f.Display(), "value": val, "prop": f.Name}
+	// Habit remind times are stored as "21:00" or "8pm"; render them in plain English.
+	if t.Name == HabitType && f.Name == "remind" && val != "" {
+		if tt, _, ok := when.Parse(val, s.now()); ok {
+			item["value"] = when.Clock(tt, s.h24())
+		}
+	}
 	switch f.Type {
 	case "datetime":
 		item["kind"], item["source"] = "datetime", fmt.Sprint(v)
