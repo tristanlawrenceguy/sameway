@@ -178,7 +178,7 @@ func TestAFileWithNoTrackDiscOrSkipListsNone(t *testing.T) {
 		wantStatus(t, res, http.StatusSeeOther)
 		return strings.TrimPrefix(res.Header().Get("Location"), "/t/file/")
 	}
-	labels := []string{"Track number", "Disc number", "Skip the start"}
+	labels := []string{"Track", "Disc", "Skip intro"}
 	says := func(id string) (page string, words string) {
 		t.Helper()
 		rec, err := a.Store.Get("file", id)
@@ -205,7 +205,7 @@ func TestAFileWithNoTrackDiscOrSkipListsNone(t *testing.T) {
 		t.Fatal(err)
 	}
 	page, words := says(song)
-	for _, want := range []string{"Track number 3", "Disc number 2", "Skip the start 40"} {
+	for _, want := range []string{"Track 3", "Disc 2", "Skip intro 40"} {
 		label := want[:strings.LastIndex(want, " ")]
 		if !strings.Contains(page, "<dt>"+label+"</dt>") || !strings.Contains(words, want) {
 			t.Errorf("a number the file has is still said: %s\n%s", want, words)
