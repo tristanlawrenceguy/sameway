@@ -57,6 +57,12 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 		web.WriteError(w, err)
 		return
 	}
+	// A tab no one has opened yet is still empty: give it its
+	// conversation first, as opening it would, or the first block an
+	// agent adds leaves it with none.
+	if r.PathValue("type") == records.CanvasType {
+		s.SeedChat(rec.ID)
+	}
 	w.Header().Set("Location", "/api/"+rec.Type+"/"+rec.ID)
 	web.WriteJSON(w, http.StatusCreated, shownRecord{s.titled(rec), shows, s.layoutOf(r, rec), notes, undoOf(entry)})
 }
