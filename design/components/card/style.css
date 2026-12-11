@@ -22,10 +22,10 @@
 @media (prefers-reduced-motion: reduce) { .sw-card[data-press]:hover, .sw-card:has(.sw-card__title a:focus-visible) { transform: none; } }
 /* Forced colours drop the shadow and the surface: the edge says it. */
 @media (forced-colors: active) { .sw-card[data-press]:hover, .sw-card:has(.sw-card__title a:focus-visible) { border-color: Highlight; } }
-.sw-card__title { margin: 0; font-size: var(--sw-size-text-lg); line-height: var(--sw-size-line-tight); overflow-wrap: anywhere; }
+.sw-card__title { margin: 0; font-size: var(--sw-size-text-lg); line-height: var(--sw-size-line-tight); overflow-wrap: normal; }
 /* The title link is a whole target on its own line. */
 .sw-card__title a { display: block; min-height: var(--sw-size-target); color: var(--sw-color-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-.sw-card__meta { margin: var(--sw-space-1) 0 0; color: var(--sw-color-fg-muted); font-size: var(--sw-size-text-sm); overflow-wrap: anywhere; }
+.sw-card__meta { margin: var(--sw-space-1) 0 0; color: var(--sw-color-fg-muted); font-size: var(--sw-size-text-sm); overflow-wrap: normal; }
 .sw-card__body { margin-top: var(--sw-space-3); }
 .sw-card__body p { margin: 0 0 var(--sw-space-3); }
 .sw-card__body p:last-child { margin-bottom: 0; }
