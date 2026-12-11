@@ -79,37 +79,19 @@ func (s *Service) apiList(w http.ResponseWriter, r *http.Request) {
 		web.WriteError(w, err)
 		return
 	}
-	if c := r.URL.Query().Get("canvas"); t.Name == records.BlockType && c != "" && !s.app.Chat.HasCanvas(c) {
-		// A tab there is not was answered with no blocks, and an agent
-		// asking for canvas=home took Home for empty.
-		web.WriteJSON(w, http.StatusNotFound, map[string]any{"error": web.APIError{Code: "not_found",
-			Message: "no tab has the id " + strconv.Quote(c) + `; Home is canvas= with nothing after it, and GET /api/canvas lists the tabs beside it`}})
+	if why := validateBlockCanvas(s, r); why != nil { // api_list.go
+		if v, ok := why.(*canvasValidationError); ok {
+			web.WriteJSON(w, v.status, map[string]any{"error": web.APIError{Code: v.code, Message: v.msg}})
+		} else {
+			web.WriteError(w, why)
+		}
 		return
 	}
-	recs = tabOnly(r, recs) // api_tab_blocks.go
-	// Each record as it always was, with its title and who wrote it beside it.
-	type written struct {
-		*store.Record
-		Title     string `json:"title"`
-		WrittenBy string `json:"written_by"`
-	}
-	var about map[string]any
-	if page > 0 {
-		recs, about = onePage(r, recs, size, page)
-	}
-	writers := s.app.Records.WritersFor(false)
-	out := make([]written, 0, len(recs))
-	for _, rec := range recs {
-		out = append(out, written{listed(rec, only), s.apiTitle(rec), writers.Of(rec.Type, rec).Words})
-	}
-	answer := map[string]any{"type": r.PathValue("type"), "count": len(recs), "records": out, "untrusted": "each record's title and fields were written by its written_by: " + records.Untrusted}
-	for k, v := range about {
-		answer[k] = v
-	}
-	if t.Name == records.CanvasType {
-		// Home is a tab with no record of its own: an agent told the tabs
-		// were none could not tell where to put a block.
-		answer["home"] = map[string]any{"id": "", "name": "Home", "page": "/", "said": `Home is always there, as canvas "" (or left out); the records are the tabs beside it`}
+	recs = tabOnly(r, recs)                                      // api_tab_blocks.go
+	answer, err := buildListAnswer(s, r, recs, size, page, only) // api_list.go
+	if err != nil {
+		web.WriteError(w, err)
+		return
 	}
 	web.WriteJSON(w, http.StatusOK, answer)
 }

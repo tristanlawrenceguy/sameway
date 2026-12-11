@@ -33,6 +33,12 @@ type Deps interface {
 	// SeedChat gives a tab no one has opened its conversation, as opening
 	// it would (server/tabs.go).
 	SeedChat(canvas string)
+	// SeedHomeEntry adds a home-entry block on Home for one canvas so it shows
+	// up in the list on / (server/tabs.go).
+	SeedHomeEntry(canvasID, name string)
+	// SeedHomeEntries creates home-entry blocks on Home for any canvas that does
+	// not yet have one (retroactive seeding; server/tabs.go).
+	SeedHomeEntries()
 	// Media is files: a file sent inside JSON is kept and read as one.
 	Media() *media.Service
 	// PageRoute says method and path are one of the server's own routes,

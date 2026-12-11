@@ -61,7 +61,10 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 	// conversation first, as opening it would, or the first block an
 	// agent adds leaves it with none.
 	if r.PathValue("type") == records.CanvasType {
+		s.SeedChat("") // Home may not have chat yet (seedHomeEntry puts a block there)
 		s.SeedChat(rec.ID)
+		name, _ := rec.Fields["name"].(string)
+		s.SeedHomeEntry(rec.ID, name)
 	}
 	w.Header().Set("Location", "/api/"+rec.Type+"/"+rec.ID)
 	web.WriteJSON(w, http.StatusCreated, shownRecord{s.titled(rec), shows, s.layoutOf(r, rec), notes, undoOf(entry)})
