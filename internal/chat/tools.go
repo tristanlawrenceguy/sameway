@@ -35,7 +35,7 @@ func lookProps(said bool, more map[string]any) map[string]any {
 		"region":   choice("main is the body of the page (the default). left and right are full height panes beside it: left for history and navigation, right for what the person glances at. header and footer are the bars at the top and bottom, for what they reach for on every page.", regions...),
 		"size":     choice("full is the default. compact fits more on a page. icon is a glyph that opens the full thing, for people who know what it is.", sizes...),
 		"canvas":   map[string]any{"type": "string", "description": "The tab, as a canvas id from the list of tabs; empty string is Home."},
-		"position": map[string]any{"type": "integer", "description": "Sort order; lower comes first."},
+		"position": map[string]any{"type": "integer", "description": "Sort order; lower comes first, and 0 puts it at the top."},
 	}
 	for k, v := range more {
 		props[k] = v
@@ -131,6 +131,8 @@ func (s *Service) addComponent(name string, props map[string]any, l look) toolRe
 	if err != nil {
 		return fail("%v", err)
 	}
+	on, _ := fields["canvas"].(string)
+	s.above(fields, on) // layout_top.go
 	if why := s.skipIfWritten(fields["canvas"].(string), withFields(&store.Record{ID: "new"}, fields)); why != "" {
 		return fail("not added: %s", why)
 	}
@@ -141,13 +143,13 @@ func (s *Service) addComponent(name string, props map[string]any, l look) toolRe
 	rec := done[0]
 	// Say where it went, so the model confirms what really happened
 	// rather than what it asked for.
-	where := fmt.Sprintf("added %s as block %s at position %d", name, rec.ID, position)
+	where := fmt.Sprintf("added %s as block %s on %s, %s", name, rec.ID, s.tabSaid(on), s.placeSaid(on, rec.ID))
 	if len(layout) > 0 {
 		where += " with " + strings.Join(layout, ", ")
 	}
 	return toolResult{
 		text:   showing(where, shows),
-		change: &records.Change{Action: "added", Component: name, ID: rec.ID, Detail: records.Summarise(name, props), Href: "/canvas/" + rec.ID, Ops: done},
+		change: &records.Change{Action: "added", Component: name, ID: rec.ID, Detail: records.Summarise(name, props), Href: records.BlockPlace(on, rec.ID), Ops: done},
 	}
 }
 

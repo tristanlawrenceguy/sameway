@@ -2,7 +2,6 @@ package chat
 
 import (
 	"fmt"
-	"log"
 	"strings"
 
 	"github.com/tristanlawrenceguy/sameway/internal/fold"
@@ -83,18 +82,6 @@ func (s *Service) createCanvas(name string) toolResult {
 		return fail("could not add the canvas: %v", err)
 	}
 	id := done[0].ID
-	// A home-entry link so the new canvas is discoverable from Home.
-	if _, err := records.ApplyOps(s.Store, records.Op{Type: records.BlockType, After: s.fields(records.BlockType, map[string]any{
-		"component":  "link",
-		"props":      map[string]any{"href": "/c/" + id, "label": name},
-		"position":   0,
-		"span":       6,
-		"canvas":     "",
-		"actor":      "system",
-		"created_by": "system",
-	})}); err != nil {
-		log.Printf("chat: could not add home-entry link for canvas %s: %v", id, err)
-	}
 	return toolResult{
 		text:   fmt.Sprintf("added canvas %s: %q, at %s. Blocks go on it with canvas: %q on add_component.", id, name, records.CanvasPath(id), id) + longTabSaid(name), // canvas_names.go
 		change: &records.Change{Action: "added", Component: records.CanvasType, ID: id, Detail: name, Href: records.CanvasPath(id), Ops: done},

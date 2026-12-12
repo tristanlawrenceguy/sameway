@@ -63,7 +63,7 @@ func (s *Server) focusPage(w http.ResponseWriter, r *http.Request) {
 
 	var b strings.Builder
 	b.WriteString(`<div class="sw-focus"` + measurePage(r, "focus", "") + `>`)
-	b.WriteString(string(s.part(ui.Link{Href: records.CanvasPath(canvasOf(rec.Fields)), Label: "Back", Context: "canvas", Look: ui.LookButton})))
+	b.WriteString(string(s.part(ui.Link{Href: records.BlockPlace(canvasOf(rec.Fields), rec.ID), Label: "Back to " + s.tabName(canvasOf(rec.Fields)), Context: "where this is", Look: ui.LookButton})))
 	// The block's own page wears its list's colour, as the block does on
 	// the canvas.
 	dot := ""
