@@ -74,9 +74,6 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 		s.SeedChat(rec.ID)
 		// A home-entry link so the new canvas is discoverable from Home.
 		name, _ := rec.Fields["name"].(string)
-		if name == "" {
-			name, _ = rec.Fields["title"].(string)
-		}
 
 		if name != "" {
 			s.SeedChat("")
