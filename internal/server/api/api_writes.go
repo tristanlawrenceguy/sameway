@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log"
 	"net/http"
 	"strings"
 
@@ -38,6 +39,15 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 		web.WriteError(w, err)
 		return
 	}
+	// A canvas schema uses "name", but callers may send "title". Map it so the record gets a valid field.
+	if r.PathValue("type") == records.CanvasType {
+		if _, hasName := fields["name"]; !hasName {
+			if title, ok := fields["title"].(string); ok && strings.TrimSpace(title) != "" {
+				fields["name"] = strings.TrimSpace(title)
+				delete(fields, "title")
+			}
+		}
+	}
 	shows, refused := s.blockWrite(w, r, fields, nil)
 	if refused {
 		return
@@ -62,6 +72,23 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 	// agent adds leaves it with none.
 	if r.PathValue("type") == records.CanvasType {
 		s.SeedChat(rec.ID)
+		// A home-entry link so the new canvas is discoverable from Home.
+		name, _ := rec.Fields["name"].(string)
+
+		if name != "" {
+			s.SeedChat("")
+			if _, err := records.ApplyOps(s.app.Store, records.Op{Type: records.BlockType, After: s.fields(records.BlockType, map[string]any{
+				"component":  "link",
+				"props":      map[string]any{"href": "/c/" + rec.ID, "label": name},
+				"position":   0,
+				"span":       6,
+				"canvas":     "",
+				"actor":      "system",
+				"created_by": "system",
+			})}); err != nil {
+				log.Printf("api: could not add home-entry link for canvas %s: %v", rec.ID, err)
+			}
+		}
 	}
 	w.Header().Set("Location", "/api/"+rec.Type+"/"+rec.ID)
 	web.WriteJSON(w, http.StatusCreated, shownRecord{s.titled(rec), shows, s.layoutOf(r, rec), notes, undoOf(entry)})
@@ -157,6 +184,26 @@ func byAgent(fields map[string]any, a records.Agent, created bool) {
 	if created {
 		fields["created_by"] = records.ActorAgent
 	}
+}
+
+// fields drops keys the workspace's schema does not define, so a record
+// written by newer code still saves into an older workspace. Internal
+// types are completed from the built-in preset when the app loads
+// (schema.Set.Complete), so a layout field the tools offer is never lost
+// this way; what remains is a safety net for a field a workspace has
+// deliberately removed.
+func (s *Service) fields(typeName string, in map[string]any) map[string]any {
+	t, ok := s.app.Store.Types().Get(typeName)
+	if !ok {
+		return in
+	}
+	out := map[string]any{}
+	for k, v := range in {
+		if _, known := t.Field(k); known {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // staleFor refuses an agent's change made from an older version than the

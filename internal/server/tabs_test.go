@@ -92,3 +92,24 @@ func TestTabsAreSeparateCanvases(t *testing.T) {
 		}
 	}
 }
+
+// CanvasCreatedViaChatReceiptLinksToCanvas checks that after creating a canvas
+// via chat's createCanvas tool, the assistant's reply receipt on the chat page
+// includes a link to /c/<id>. Acceptance item 3.
+func TestCanvasCreatedViaChatReceiptLinksToCanvas(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+
+	// The assistant creates a canvas via its createCanvas tool.
+	a.Chat.Provider, a.Chat.ProviderErr = &scripted{steps: []*llm.Response{
+		toolCall("create_canvas", map[string]any{"name": "Garden Notes"}),
+	}}, nil
+
+	postForm(t, h, "/chat", url.Values{"message": {"make a garden notes canvas"}, "from": {"/"}})
+
+	body := get(t, h, "/chat").Body.String()
+
+	if !strings.Contains(body, `href="/c/`) || !strings.Contains(body, ">Garden Notes</span></a>") {
+		t.Errorf("the assistant's reply receipt should link to /c/<id> for the created canvas; page body:\n%s", truncate(body))
+	}
+}
