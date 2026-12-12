@@ -83,8 +83,11 @@ func TestTabsAreSeparateCanvases(t *testing.T) {
 	for _, b := range blocks.Records {
 		if b.Fields["canvas"] == garden.ID && b.Fields["component"] == "card" {
 			focus := get(t, h, "/canvas/"+b.ID).Body.String()
-			if !strings.Contains(focus, `href="/c/`+garden.ID+`"`) {
-				t.Error("the way back from an expanded block is its own tab")
+			if !strings.Contains(focus, `href="/c/`+garden.ID+`#block-`+b.ID+`"`) || !strings.Contains(focus, "Back to Garden") {
+				t.Error("the way back from an expanded block is its own tab, by name, at the block")
+			}
+			if tab := get(t, h, "/c/"+garden.ID).Body.String(); !strings.Contains(tab, `id="block-`+b.ID+`"`) {
+				t.Error("the block on its tab carries the id the way back names")
 			}
 		}
 	}

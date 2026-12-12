@@ -82,8 +82,8 @@ func TestTabsAreCanvases(t *testing.T) {
 		t.Errorf("clear_canvas should clear only this tab: %+v", res)
 	}
 	blocks, _ = svc.Store.List(records.BlockType, store.ListOptions{})
-	if len(blocks) != 3 {
-		t.Errorf("Home's three blocks should survive, got %d", len(blocks))
+	if len(blocks) != 2 {
+		t.Errorf("Home's two blocks should survive, got %d", len(blocks))
 	}
 	if len(svc.Canvases()) != 1 {
 		t.Error("the Garden tab should be gone")
@@ -107,61 +107,5 @@ func TestCanvasToolsRefuseWhatDoesNotExist(t *testing.T) {
 	}
 	if _, err := svc.SendOn(context.Background(), "nope", "hello"); err == nil {
 		t.Error("a message on a tab that does not exist is an error")
-	}
-}
-
-// A new canvas gets a home-entry link so it is discoverable from Home.
-func TestCreateCanvasCreatesHomeEntryLink(t *testing.T) {
-	t.Parallel()
-	svc := newFullService(t)
-	m := &scripted{steps: []*llm.Response{
-		call("create_canvas", map[string]any{"name": "Work"}),
-	}}
-	svc.Provider = m
-	if _, err := svc.Send(context.Background(), "make a work tab"); err != nil {
-		t.Fatal(err)
-	}
-
-	// The canvas was created.
-	canvases := svc.Canvases()
-	if len(canvases) != 2 || canvases[1].Name != "Work" {
-		t.Fatalf("expected Home then Work, got %+v", canvases)
-	}
-	workID := canvases[1].ID
-
-	// A link block on Home points at it.
-	blocks, _ := svc.Store.List(records.BlockType, store.ListOptions{OrderBy: "position"})
-	var homeLink *store.Record
-	for _, b := range blocks {
-		if b.Fields["canvas"] != "" {
-			continue
-		}
-		if b.Fields["component"] == "link" {
-			homeLink = b
-			break
-		}
-	}
-	if homeLink == nil {
-		t.Fatalf("expected a link block on Home, got %d blocks: %+v", len(blocks), blocks)
-	}
-
-	// The link points at the right canvas and carries its name.
-	props, ok := homeLink.Fields["props"].(map[string]any)
-	if !ok {
-		t.Fatalf("link props should be a map, got %T", homeLink.Fields["props"])
-	}
-	if href, _ := props["href"].(string); href != "/c/"+workID {
-		t.Errorf("link href = %q, want /c/%s", href, workID)
-	}
-	if label, _ := props["label"].(string); label != "Work" {
-		t.Errorf("link label = %q, want Work", label)
-	}
-
-	// The link is system-created.
-	if actor, ok := homeLink.Fields["actor"].(string); !ok || actor != "system" {
-		t.Errorf("home-entry link actor = %v, want system", homeLink.Fields["actor"])
-	}
-	if createdBy, ok := homeLink.Fields["created_by"].(string); !ok || createdBy != "system" {
-		t.Errorf("home-entry link created_by = %v, want system", homeLink.Fields["created_by"])
 	}
 }

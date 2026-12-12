@@ -18,6 +18,14 @@ func CanvasPath(id string) string {
 	return "/c/" + id
 }
 
+// BlockPlace is where a block sits: its tab's page, at the block. A link
+// to something just put on a page goes here, so following it shows the
+// thing where it is; the block's own page (/canvas/<id>) shows it alone,
+// which read as "it was made somewhere else".
+func BlockPlace(canvas, id string) string {
+	return CanvasPath(canvas) + "#block-" + id
+}
+
 // OnCanvas keeps the blocks that belong to one tab.
 func OnCanvas(blocks []*store.Record, id string) []*store.Record {
 	var out []*store.Record
