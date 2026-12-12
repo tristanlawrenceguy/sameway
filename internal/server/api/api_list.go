@@ -48,7 +48,7 @@ checkWhere:
 		}
 		cid := fold.Key(f[1])
 		if cid != "" {
-			return &canvasValidationError{code: "invalid", msg: "canvas " + strconv.Quote(f[1]) + ` is not a tab; Home is canvas= with nothing after it, and GET /api/canvas lists the tabs beside it`, status: http.StatusUnprocessableEntity}
+			return &canvasValidationError{code: "invalid", msg: "use ?canvas=<tab-id> to query blocks on a specific tab; Home is canvas= with nothing after it, and GET /api/canvas lists the tabs beside it", status: http.StatusUnprocessableEntity}
 		}
 	}
 	return nil
