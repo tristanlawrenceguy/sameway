@@ -4,6 +4,7 @@ import (
 	"html/template"
 
 	"github.com/tristanlawrenceguy/sameway/internal/records"
+	"github.com/tristanlawrenceguy/sameway/internal/store"
 	"github.com/tristanlawrenceguy/sameway/internal/trim"
 )
 
@@ -22,9 +23,6 @@ func (s *Server) tabBar(current string) template.HTML {
 	}
 	var items []any
 	for _, c := range canvases {
-		// A tab is one line in a row of them: a long name is cut as a
-		// title is anywhere one line holds it (trim), and said whole as
-		// the tab's own heading.
 		items = append(items, map[string]any{"href": c.Path, "label": trim.Title(c.Name), "current": c.ID == current})
 	}
 	return s.component("tabs", map[string]any{"label": "Canvases", "items": items})
@@ -53,16 +51,71 @@ func (s *Server) seedChat(canvas string) {
 	ops := []records.Op{{Type: records.BlockType, After: s.app.Chat.BlockFields(map[string]any{
 		"component": records.ComponentName, "props": map[string]any{}, "position": 0, "span": 12, "canvas": canvas, "actor": "system", "created_by": "system",
 	})}}
-	// Search starts in the header of the first tab, where a person reaches
-	// for it on every page. It is a block like any other: move it, shrink
-	// it to an icon, or remove it, and the search page is still there.
 	if canvas == "" {
 		ops = append(ops, records.Op{Type: records.BlockType, After: s.app.Chat.BlockFields(map[string]any{
 			"component": "search", "props": map[string]any{}, "position": 0, "span": 4, "region": "header", "frame": "bare", "canvas": canvas, "actor": "system", "created_by": "system",
 		})})
 	}
-	// Part of making the tab, which is what is logged.
 	records.ApplyOps(s.app.Store, ops...)
+}
+
+// homeEntryBlocks returns the link-component blocks on Home that point to a
+// specific canvas. A home-entry block has component="link" in its own fields;
+// the props map holds href and label only.
+func (s *Server) homeEntryBlocks() []*store.Record {
+	blocks := records.OnCanvas(s.canvasBlocks(), "")
+	var out []*store.Record
+	for _, b := range blocks {
+		if b.Fields["component"] == "link" {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// seedHomeEntry adds a home-entry block on Home for one canvas so it shows
+// up in the list on /. It does nothing when the entry already exists.
+func (s *Server) seedHomeEntry(canvasID string, name string) {
+	if canvasID == "" || name == "" {
+		return
+	}
+	for _, b := range s.homeEntryBlocks() {
+		props, _ := b.Fields["props"].(map[string]any)
+		if props != nil && props["href"] == "/c/"+canvasID {
+			return // already has a home-entry for this canvas
+		}
+	}
+	ops := []records.Op{{Type: records.BlockType, After: s.app.Chat.BlockFields(map[string]any{
+		"component":  "link",
+		"props":      map[string]any{"href": "/c/" + canvasID, "label": name},
+		"canvas":     "", // Home
+		"position":   0,
+		"span":       12,
+		"actor":      "system",
+		"created_by": "system",
+	})}}
+	records.ApplyOps(s.app.Store, ops...)
+}
+
+// seedHomeEntries creates home-entry blocks on Home for any canvas that does
+// not yet have one (retroactive seeding). Called when loading the Home page.
+func (s *Server) seedHomeEntries() {
+	for _, c := range s.app.Chat.Canvases() {
+		if c.ID == "" || c.Name == "" {
+			continue // skip Home itself and nameless canvases
+		}
+		exists := false
+		for _, b := range s.homeEntryBlocks() {
+			props, _ := b.Fields["props"].(map[string]any)
+			if props != nil && props["href"] == "/c/"+c.ID {
+				exists = true
+				break
+			}
+		}
+		if !exists {
+			s.seedHomeEntry(c.ID, c.Name)
+		}
+	}
 }
 
 // canvasOf is the tab a block is on.

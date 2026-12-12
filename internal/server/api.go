@@ -22,6 +22,8 @@ var _ api.Deps = face{}
 func (f face) ChatFor(r *http.Request) *chat.Service { return f.chatFor(r) }
 func (f face) ActivityFacts(e *store.Record) []any   { return f.activityFacts(e) }
 func (f face) SeedChat(canvas string)                { f.seedChat(canvas) }
+func (f face) SeedHomeEntry(cid, name string)        { f.Server.seedHomeEntry(cid, name) }
+func (f face) SeedHomeEntries()                      { f.Server.seedHomeEntries() }
 
 // PageRoute says method and path are one of the server's own routes.
 func (f face) PageRoute(method, path string) bool {

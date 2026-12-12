@@ -35,6 +35,9 @@ func (s *Server) canvasPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.seedChat(canvas)
+	if canvas == "" {
+		s.seedHomeEntries()
+	}
 	blocks, err := s.app.Store.List(records.BlockType, store.ListOptions{OrderBy: "position"})
 	if err != nil {
 		s.fail(w, err)
