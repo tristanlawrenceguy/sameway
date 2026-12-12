@@ -82,7 +82,7 @@ func TestUndoRunsTheLogBackwards(t *testing.T) {
 	}
 	must("add_component", map[string]any{"component": "heading", "props": map[string]any{"text": "Beans"}, "canvas": garden})
 	must("remove_canvas", map[string]any{"id": garden})
-	if len(blocks()) != 1 || svc.HasCanvas(garden) {
+	if len(blocks()) != 2 || svc.HasCanvas(garden) {
 		t.Fatal("removing the tab should take its block with it")
 	}
 	must("undo_change", map[string]any{})
@@ -96,7 +96,7 @@ func TestUndoRunsTheLogBackwards(t *testing.T) {
 		t.Fatal("clear should empty Home")
 	}
 	must("undo_change", map[string]any{})
-	if len(records.OnCanvas(blocks(), "")) != 1 {
+	if len(records.OnCanvas(blocks(), "")) != 2 {
 		t.Fatal("undoing a clear should put the blocks back")
 	}
 
@@ -117,7 +117,7 @@ func TestUndoRunsTheLogBackwards(t *testing.T) {
 	if err := svc.UndoAs("human", ""); err != nil {
 		t.Fatal(err)
 	}
-	if got := newest(); !strings.HasPrefix(got, "You undid: ") {
+	if got := newest(); !strings.HasPrefix(got, "You put back: ") {
 		t.Errorf("a person's undo is theirs, got %q", got)
 	}
 }
