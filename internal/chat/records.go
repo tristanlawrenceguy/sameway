@@ -115,6 +115,7 @@ func (s *Service) createRecord(typeName string, fields map[string]any) toolResul
 	if err != nil {
 		return fail("Nothing was saved: %s Call create_record again with that fixed.", fieldHelp(err, t)) // field_help.go
 	}
+	records.SeedHomeEntry(s.Store, t.Name, rec.ID, fields)
 	text := fmt.Sprintf("created %s %s: %q. The person can open it at /t/%s/%s.", t.Name, rec.ID, c.Detail, t.Name, rec.ID)
 	text += s.datesSaid(t, fields, rec, false) // dates_said.go; the rest is the change's notes (notice.go)
 	if t.Name == "reminder" && atlogin.Path() != "" && !atlogin.On() {
