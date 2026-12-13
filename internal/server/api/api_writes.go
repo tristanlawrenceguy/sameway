@@ -81,6 +81,11 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 	if r.PathValue("type") == records.CanvasType {
 		s.SeedChat(rec.ID)
 	}
+	// A newly created project appears on Home without manual intervention:
+	// one link block pointing to its page, actor "system".
+	if r.PathValue("type") == "project" {
+		records.SeedHomeEntry(s.app.Store, "project", rec.ID, fields)
+	}
 	w.Header().Set("Location", "/api/"+rec.Type+"/"+rec.ID)
 	web.WriteJSON(w, http.StatusCreated, shownRecord{s.titled(rec), shows, s.layoutOf(r, rec), notes, undoOf(entry)})
 }

@@ -39,6 +39,9 @@ func (s *Service) createRecords(typeName string, list []map[string]any) toolResu
 		return fail("Nothing was made, as records[%d]%s could not be: %s Call again with all of them, that one fixed.",
 			i, calledSaid(t, list[i]), fieldHelp(err, t))
 	}
+	for i, rec := range made {
+		records.SeedHomeEntry(s.Store, t.Name, rec.ID, list[i])
+	}
 	c, titles := oneChange("created", t, done) // record_ops.go
 	var lines []string
 	for i, rec := range made {

@@ -101,7 +101,7 @@ func (c *ctx) contentCmd(typeName string) error {
 			return notFound(err, t.Name, "")
 		}
 		c.print(rec, func() { fmt.Fprintf(c.Stdout, "created %s %s\n", t.Name, rec.ID) })
-		if e := c.seedCanvasHomeEntry(a.Store, t.Name, rec.ID, fields); e != nil {
+		if e := records.SeedHomeEntry(a.Store, t.Name, rec.ID, fields); e != nil {
 			return e
 		}
 	case "update":
@@ -206,33 +206,6 @@ func (c *ctx) cmdDelete(s *store.Store, typ string, args []string) error {
 		return notFound(err, typ, args[0])
 	}
 	c.print(map[string]any{"deleted": args[0]}, func() { fmt.Fprintf(c.Stdout, "deleted %s %s\n", typ, args[0]) })
-	return nil
-}
-
-// seedCanvasHomeEntry creates a link block on Home (canvas="") that points to
-// the newly created canvas. It is called only when t.Name == CanvasType and rec.ID
-// is non-empty. The block has component "link", actor "system", and a label from
-// the canvas name so it appears in Home's list alongside other links.
-func (c *ctx) seedCanvasHomeEntry(s *store.Store, typeName, canvasID string, fields map[string]any) error {
-	if typeName != records.CanvasType || canvasID == "" {
-		return nil
-	}
-	name := strings.TrimSpace(fmt.Sprintf("%v", fields["name"]))
-	if name == "" {
-		name = "Untitled"
-	}
-	_, err := records.ApplyOps(s, records.Op{
-		Type: records.BlockType,
-		After: map[string]any{
-			"component": "link",
-			"props":     map[string]any{"href": "/c/" + canvasID, "label": name},
-			"canvas":    "",
-			"actor":     "system",
-		},
-	})
-	if err != nil {
-		return fmt.Errorf("creating home-entry link for canvas: %w", err)
-	}
 	return nil
 }
 
