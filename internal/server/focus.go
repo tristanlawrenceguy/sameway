@@ -150,13 +150,7 @@ func title(name string, props map[string]any) (string, bool) {
 	return strings.ToUpper(name[:1]) + name[1:], false
 }
 
-// recordPage is a record's page, and for a tab the tab itself: a tab's
-// record holds a name and a sort order, and a page of those two read as
-// a tab with nothing on it.
+// recordPage is a record's page: metadata and controls for any type.
 func (s *Server) recordPage(w http.ResponseWriter, r *http.Request) {
-	if r.PathValue("type") == records.CanvasType {
-		http.Redirect(w, r, records.CanvasPath(r.PathValue("id")), http.StatusSeeOther)
-		return
-	}
 	s.detailPage(w, r)
 }
