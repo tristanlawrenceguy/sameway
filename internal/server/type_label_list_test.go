@@ -1,9 +1,9 @@
 package server_test
 
 // Type labels on record list pages verify that a type whose label is set via
-// POST /api/types/{name} shows its custom label in headings, breadcrumbs and
-// the Add button instead of auto-generated plural/singular names. Covers
-// acceptance items 1 and 4 of task 0386 (backlog 1233).
+// POST /api/types/{name} shows its custom label in headings and breadcrumbs,
+// while the Add button always uses the singular type key instead of any
+// custom label. Covers acceptance items 1 and 4 of task 0386 (backlog 1233).
 
 import (
 	"net/http"
@@ -66,9 +66,10 @@ func TestListPageBreadcrumbUsesCustomLabel(t *testing.T) {
 	}
 }
 
-// TestListPageAddButtonUsesCustomLabel fetches the list page for a type with
-// a custom label and asserts the Add button uses the singular form. Covers AI 4.
-func TestListPageAddButtonUsesCustomLabel(t *testing.T) {
+// TestListPageAddButtonIgnoresCustomLabel fetches the list page for a type
+// with a custom label and asserts the Add button uses the singular type key,
+// not the custom label. Covers AI 4.
+func TestListPageAddButtonIgnoresCustomLabel(t *testing.T) {
 	t.Parallel()
 
 	_, h := newApp(t)
@@ -79,15 +80,14 @@ func TestListPageAddButtonUsesCustomLabel(t *testing.T) {
 
 	body := get(t, h, "/t/note").Body.String()
 
-	// The Add button should say something like "Add an Updated Label" or
-	// "Add a Updated Label" (the addLabel function picks article).
-	if !strings.Contains(body, ">Add ") || !strings.Contains(body, "Updated Label") {
-		t.Errorf("list page Add button should use custom label 'Updated Label'.\n\nPage body starts with:\n%s", truncate(body))
+	// The Add button should use the singular type key, not the custom label.
+	if !strings.Contains(body, ">Add a note") {
+		t.Errorf("list page Add button should show 'Add a note' (singular type key).\n\nPage body starts with:\n%s", truncate(body))
 	}
 
-	// Raw singular must not appear in the add button.
-	if strings.Contains(body, ">Add a note</button>") || strings.Contains(body, ">Add an note</button>") {
-		t.Errorf("add button must not use raw type name 'note'.\n\nPage body starts with:\n%s", truncate(body))
+	// The custom label must not appear as the visible add button text.
+	if strings.Contains(body, ">Updated Label</button>") {
+		t.Errorf("add button must not show custom label 'Updated Label' in visible text.\n\nPage body starts with:\n%s", truncate(body))
 	}
 }
 
@@ -114,9 +114,8 @@ func TestListPageAddButtonFallsBackToSingularRawName(t *testing.T) {
 }
 
 // TestListPageAddButtonHasVisuallyHiddenContext verifies that the Add button
-// on a list page includes a visually-hidden context span with the lowercase
-// type name, so screen readers hear both the custom label and the raw type.
-// Covers AI 3.
+// on a list page has no visually-hidden context span (which would duplicate the
+// visible label), and uses the singular type key. Covers AI 3, updated for task 0424.
 func TestListPageAddButtonHasVisuallyHiddenContext(t *testing.T) {
 	t.Parallel()
 
@@ -129,14 +128,7 @@ func TestListPageAddButtonHasVisuallyHiddenContext(t *testing.T) {
 
 	body := get(t, h, "/t/note").Body.String()
 
-	// The Add button should contain a visually-hidden context span with the
-	// lowercase type name ("note"), matching how list group headings and other
-	// surfaces present type identification for screen readers.
-	if !strings.Contains(body, `class="sw-visually-hidden"> note</span>`) {
-		t.Errorf("add button must include a visually-hidden context span with the lowercase type name.\n\nPage body starts with:\n%s", truncate(body))
-	}
-
-	// The visible label and the context should be in the same button element.
+	// The visible label should be the singular type key, with no duplicate words.
 	addBtn := `<button`
 	idx := strings.Index(body, addBtn)
 	if idx < 0 {
@@ -149,18 +141,19 @@ func TestListPageAddButtonHasVisuallyHiddenContext(t *testing.T) {
 	}
 	btnContent := rest[:btnEnd]
 
-	// The button should contain both the custom label text and the context span.
-	if !strings.Contains(btnContent, "Updated Label") {
-		t.Errorf("add button visible text must include custom label 'Updated Label'.\n\nButton content: %s", btnContent)
+	// The button should contain the singular type key and no duplicate words.
+	if !strings.Contains(btnContent, "Add a note") {
+		t.Errorf("add button visible text must include 'Add a note'.\n\nButton content: %s", btnContent)
 	}
-	if !strings.Contains(btnContent, `class="sw-visually-hidden"> note</span>`) {
-		t.Errorf("add button must include visually-hidden context 'note' for screen readers.\n\nButton content: %s", btnContent)
+	// No visually-hidden context span that would repeat the type name.
+	if strings.Contains(btnContent, `sw-visually-hidden`) {
+		t.Errorf("add button must not contain a visually-hidden context span (duplicates visible text).\n\nButton content: %s", btnContent)
 	}
 }
 
 // TestListPageAddButtonHasVisuallyHiddenContextNoCustomLabel verifies that the
-// Add button on a list page for a type without a custom label also includes a
-// visually-hidden context span with the lowercase type name. Covers AI 3.
+// Add button on a list page for a type without a custom label also has no
+// visually-hidden context span. Covers AI 3, updated for task 0424.
 func TestListPageAddButtonHasVisuallyHiddenContextNoCustomLabel(t *testing.T) {
 	t.Parallel()
 
@@ -168,13 +161,7 @@ func TestListPageAddButtonHasVisuallyHiddenContextNoCustomLabel(t *testing.T) {
 
 	body := get(t, h, "/t/note").Body.String()
 
-	// Even without a custom label the Add button should include a visually-hidden
-	// context span with the lowercase type name.
-	if !strings.Contains(body, `class="sw-visually-hidden"> note</span>`) {
-		t.Errorf("add button for type without custom label must still include a visually-hidden context span.\n\nPage body starts with:\n%s", truncate(body))
-	}
-
-	// The visible label and the context should be in the same button element.
+	// The visible label should use the singular type key, with no duplicate words.
 	addBtn := `<button`
 	idx := strings.Index(body, addBtn)
 	if idx < 0 {
@@ -187,12 +174,12 @@ func TestListPageAddButtonHasVisuallyHiddenContextNoCustomLabel(t *testing.T) {
 	}
 	btnContent := rest[:btnEnd]
 
-	// The button should contain both the visible label and the context span.
+	// The button should contain the singular type key and no visually-hidden context.
 	if !strings.Contains(btnContent, "Add a note") {
 		t.Errorf("add button visible text must include 'Add a note'.\n\nButton content: %s", btnContent)
 	}
-	if !strings.Contains(btnContent, `class="sw-visually-hidden"> note</span>`) {
-		t.Errorf("add button must include visually-hidden context 'note' for screen readers.\n\nButton content: %s", btnContent)
+	if strings.Contains(btnContent, `sw-visually-hidden`) {
+		t.Errorf("add button must not contain a visually-hidden context span (duplicates visible text).\n\nButton content: %s", btnContent)
 	}
 }
 

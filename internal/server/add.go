@@ -25,7 +25,7 @@ func (s *Server) addButton(t *schema.Type) template.HTML {
 		return ""
 	}
 	return s.form(ui.Form{Action: "/t/" + t.Name + "/add", Class: "sw-add",
-		Button: &ui.Button{Label: addLabel(t.DisplayLabel(false)), Context: strings.ToLower(t.Name), Variant: ui.Secondary}})
+		Button: &ui.Button{Label: addLabel(schema.Words(t.Name)), Variant: ui.Secondary}})
 }
 
 // addRecord makes a new record with its name to change, and opens it for
