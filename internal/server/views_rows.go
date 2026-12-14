@@ -100,8 +100,12 @@ func (s *Server) row(t *schema.Type, rec *store.Record, level int, told string, 
 	if told != "" {
 		fullAccessibleName += " (" + template.HTMLEscapeString(told) + ")"
 	}
-	return fmt.Sprintf(`<li class="%s">%s<h%d class="sw-row__title"><a class="sw-row__link" href="/t/%s/%s"%s aria-label="%s">%s</a></h%d><p class="sw-row__meta">%s</p></li>`,
-		class, box, level, t.Name, rec.ID, whole, fullAccessibleName, titleText, level, s.facts(t, rec, factOpts{Boxed: box != "", Counts: in}))
+	url := "/t/" + t.Name + "/" + rec.ID
+	if t.Name == records.CanvasType {
+		url = records.CanvasPath(rec.ID)
+	}
+	return fmt.Sprintf(`<li class="%s">%s<h%d class="sw-row__title"><a class="sw-row__link" href="%s"%s aria-label="%s">%s</a></h%d><p class="sw-row__meta">%s</p></li>`,
+		class, box, level, url, whole, fullAccessibleName, titleText, level, s.facts(t, rec, factOpts{Boxed: box != "", Counts: in}))
 }
 
 // whenGroup says where a record sits in time: done first, because a done
