@@ -57,9 +57,53 @@ func TestTheLineSaysWhoseOrderTheThreeFollow(t *testing.T) {
 	}
 	a.Store.Create("task", map[string]any{"title": "Pick up dry cleaning", "due": day(-2), "tags": []any{"important"}})
 	a.Store.Create("task", map[string]any{"title": "Wash the car", "due": day(-1)})
-	a.Store.Create("task", map[string]any{"title": "Call the dentist", "tags": []any{"start"}})
+	a.Store.Create("task", map[string]any{"title": "Call the dentist", "due": day(-3), "tags": []any{"start"}})
 	page := get(t, h, "/today").Body.String()
-	if !strings.Contains(page, "6 tasks are late or due. Start with these three, what the assistant said first, then what is marked important; the rest wait below.") {
-		t.Errorf("the line says the assistant's pick leads, then what is marked: %s", truncate(page))
+	if !strings.Contains(page, "7 tasks are late or due. Start with these three, what the assistant said first, then what is marked important; the rest wait below.") {
+		t.Errorf("the line says the assistant's pick leads: %s", truncate(page))
+	}
+}
+
+// Today shows tasks due today in the "Start with these" section at the top,
+// so what is on now is found first when the page loads; overdue and due-today
+// alike land there. The general task list below works already — only the
+// prioritized view was empty for a handful of today's items because focusSection
+// returned "" when fewer than six late/today tasks existed and none had a start
+// tag, so the page fell through to generic "Overdue"/"Tasks" headings instead.
+func TestTodayStartsWithDueTodayTasks(t *testing.T) {
+	t.Parallel()
+	a, h := newAppAt(t, tonight)
+	day := func(n int) string { return tonight.AddDate(0, 0, n).Format("2006-01-02") }
+
+	// Three tasks due today — fewer than six, no start tags.
+	for _, title := range []string{"Pay rent", "Call the dentist", "Submit the report"} {
+		a.Store.Create("task", map[string]any{"title": title, "due": day(0)})
+	}
+
+	page := get(t, h, "/today").Body.String()
+	if !strings.Contains(page, "<h2>Start with these</h2>") {
+		t.Fatalf("three due-today tasks show in Start with these: %s", truncate(page))
+	}
+	for _, want := range []string{"Pay rent", "Call the dentist", "Submit the report"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("Start with these lists %q: %s", want, truncate(page))
+		}
+	}
+}
+
+// When there is just one task due today it appears in a singular heading.
+func TestTodayStartsWithOneDueTodayTask(t *testing.T) {
+	t.Parallel()
+	a, h := newAppAt(t, tonight)
+	day := func(n int) string { return tonight.AddDate(0, 0, n).Format("2006-01-02") }
+
+	a.Store.Create("task", map[string]any{"title": "Renew passport", "due": day(0)})
+
+	page := get(t, h, "/today").Body.String()
+	if !strings.Contains(page, "<h2>Start with this</h2>") {
+		t.Fatalf("one due-today task shows in Start with this: %s", truncate(page))
+	}
+	if !strings.Contains(page, "Renew passport") {
+		t.Errorf("the single item is listed: %s", truncate(page))
 	}
 }

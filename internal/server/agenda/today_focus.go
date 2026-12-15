@@ -13,10 +13,10 @@ import (
 )
 
 // "In those moments my reminder app doesn't help, because I get worse at
-// curating the list the more overwhelmed I am" (a person with ADHD, trying
-// Sameway). A long Today is one more list to curate. So when there is a lot,
-// Today starts with three: what matters most of what is late or due, and
-// folds the rest away until those are done. And a box takes everything in
+// curating the list the more overwhelmed I am" (a person with ADHD
+// trying Sameway). A long Today is one more list to curate. So when there is
+// a lot, Today starts with three: what matters most of what is late or due,
+// and folds the rest away until those are done. And a box takes everything in
 // their head as it comes, for the assistant to sort into tasks with their
 // days and say which three to start with. The sorting is the assistant's;
 // the person only says it.
@@ -97,7 +97,8 @@ func (s *Service) focus(l todayLists) (first, rest []todayItem) {
 		}
 	}
 	short := len(all) < focusFrom
-	if short && starts == 0 {
+	hasToday := len(l.Tasks) > 0
+	if short && starts == 0 && !hasToday {
 		return nil, nil
 	}
 	sort.SliceStable(pool, func(i, j int) bool {
@@ -113,8 +114,27 @@ func (s *Service) focus(l todayLists) (first, rest []todayItem) {
 		}
 		return pool[i].At.Before(pool[j].At)
 	})
-	if short {
+	if short && hasToday && starts == 0 {
+		todayIDs := map[string]bool{}
+		for _, it := range l.Tasks {
+			if it.Type == "task" {
+				todayIDs[it.ID] = true
+			}
+		}
+		var lateOnly []todayItem
+		for _, it := range pool {
+			if todayIDs[it.ID] {
+				first = append(first, it)
+			} else {
+				lateOnly = append(lateOnly, it)
+			}
+		}
+		rest = lateOnly
+		return first, rest
+	} else if starts > 0 && short {
 		first = pool[:min(starts, focusOn)]
+	} else if starts > 0 {
+		first = pool[:focusOn]
 	} else {
 		first = pool[:focusOn]
 	}
@@ -198,8 +218,18 @@ func (s *Service) focusSection(l todayLists, list func(string, []todayItem) stri
 		if len(first) == 1 {
 			these = "this"
 		}
-		return `<p>The assistant said to start with ` + these + `.</p>` + list("Start with "+these, first) +
-			s.lateNudge(lateRest, s.Now()) + list("Overdue", lateRest) + list("Tasks", dueRest) // today_nudge.go
+		var lead string
+		for _, it := range first {
+			if s.startsWith(it) {
+				lead += these + ". "
+				break
+			}
+		}
+		out := list("Start with "+these, first)
+		if lead != "" {
+			out = `<p>The assistant said to start with ` + these + `.</p>` + out
+		}
+		return out + s.lateNudge(lateRest, s.Now()) + list("Overdue", lateRest) + list("Tasks", dueRest) // today_nudge.go
 	}
 	out := `<p>` + template.HTMLEscapeString(fmt.Sprintf("%d tasks are late or due. Start with these three%s; the rest wait below.", n, s.firstWhy(first))) + `</p>` +
 		s.letGoOffer(append(append([]todayItem{}, first...), rest...)) + list("Start with these", first) // today_letgo.go
