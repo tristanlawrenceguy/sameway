@@ -36,7 +36,7 @@ func TestTypeNamesReadInWords(t *testing.T) {
 	}
 
 	list := bodyText(t, parse(t, get(t, h, "/t/test_type")))
-	for _, want := range []string{"Add test type", "Test types"} {
+	for _, want := range []string{"Add a test type", "Test types"} {
 		if !strings.Contains(list, want) {
 			t.Errorf("the list should say %q\n%s", want, truncate(list))
 		}
