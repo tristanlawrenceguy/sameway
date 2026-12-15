@@ -25,7 +25,7 @@ func (s *Server) addButton(t *schema.Type) template.HTML {
 		return ""
 	}
 	return s.form(ui.Form{Action: "/t/" + t.Name + "/add", Class: "sw-add",
-		Button: &ui.Button{Label: addLabel(schema.Words(t.Name)), Variant: ui.Secondary}})
+		Button: &ui.Button{Label: addLabel(t.DisplayLabel(false)), Variant: ui.Secondary}})
 }
 
 // addRecord makes a new record with its name to change, and opens it for
@@ -86,26 +86,14 @@ func titleField(t *schema.Type) string {
 	return ""
 }
 
-// addLabel builds a button label for adding records: "Add an action" or
-// "Add a note". Every type gets an indefinite article ("a"/"an"), whether
-// its name is one word (task → "Add a task") or many (meeting notes template
-// → "Add a meeting notes template"). Trimmed to three words only when the
-// original name fits in two, so the full label stays at most three.
+// addLabel is what the button that adds one says: "Add a note", "Add an
+// event", "Add a meeting notes template". The name is the one a person
+// gave the type when they gave one, said whole.
 func addLabel(name string) string {
-	var label string
-	if strings.HasPrefix(strings.ToLower(name), "a") ||
-		strings.HasPrefix(strings.ToLower(name), "e") ||
-		strings.HasPrefix(strings.ToLower(name), "i") ||
-		strings.HasPrefix(strings.ToLower(name), "o") ||
-		strings.HasPrefix(strings.ToLower(name), "u") {
-		label = "Add an " + name
-	} else {
-		label = "Add a " + name
+	if name != "" && strings.ContainsRune("aeiou", rune(strings.ToLower(name)[0])) {
+		return "Add an " + name
 	}
-	if len(strings.Fields(name)) == 1 {
-		return trimLabel(label)
-	}
-	return label
+	return "Add a " + name
 }
 
 type errNoType string

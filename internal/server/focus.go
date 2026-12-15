@@ -149,8 +149,3 @@ func title(name string, props map[string]any) (string, bool) {
 	}
 	return strings.ToUpper(name[:1]) + name[1:], false
 }
-
-// recordPage is a record's page: metadata and controls for any type.
-func (s *Server) recordPage(w http.ResponseWriter, r *http.Request) {
-	s.detailPage(w, r)
-}

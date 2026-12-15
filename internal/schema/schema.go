@@ -65,9 +65,9 @@ type Type struct {
 	// Title names the field used as a record's display title. Defaults to
 	// the first string field.
 	Title string `yaml:"title,omitempty" json:"title,omitempty"`
-	// Label is a human-readable name for this type, used in navigation and
-	// headings where a person reads it. When set, it overrides the
-	// auto-generated label (the plural of Words(t.Name)).
+	// Label is what a person calls one of these ("Journal entry"), when
+	// the name alone is not it. The menu and headings say its plural, and
+	// the button that adds one says it after a or an.
 	Label string `yaml:"label,omitempty" json:"label,omitempty"`
 	// Internal types are used by the system (chat messages, canvas blocks)
 	// and are hidden from the main navigation.
