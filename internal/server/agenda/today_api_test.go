@@ -34,7 +34,8 @@ func TestTodayIsReadAsJSON(t *testing.T) {
 	if got.Page != "/today" || got.Day == "" || len(got.Late) != 7 || got.Late[0].Page == "" || got.Late[0].When == "" {
 		t.Errorf("the day, its page, and what is late with pages and when: %+v", got)
 	}
+	// Call the dentist leads StartWith; it joins two more items up to focusOn.
 	if len(got.StartWith) != 3 || got.StartWith[0].Title != "Call the dentist" || !got.StartWith[0].Matters || got.Rest != 5 {
-		t.Errorf("three to start with, led by the one tagged start, and the rest counted: %+v rest %d", got.StartWith, got.Rest)
+		t.Errorf("start with led by the one tagged start and joined by two more: %+v rest %d", got.StartWith, got.Rest)
 	}
 }
