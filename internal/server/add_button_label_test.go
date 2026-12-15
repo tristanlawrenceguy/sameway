@@ -159,3 +159,92 @@ func TestAddButtonHabitUsesSingular(t *testing.T) {
 		t.Errorf("add button must not show custom label 'Custom Habits' in visible text.\n\nPage body starts with:\n%s", truncate(body))
 	}
 }
+
+// Custom type names that become multi-word strings after schema.Words() must
+// still receive an indefinite article ("a" or "an") on their Add button, just
+// like single-word main types do. These tests cover acceptance items 1–4.
+
+func TestAddButtonMeetingNotesTemplate(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	// Create a custom type via the API (how an agent creates one).
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "meeting_notes_template",
+		"description": "Template for meeting notes",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/meeting_notes_template").Body.String()
+
+	if !strings.Contains(body, ">Add a meeting notes template") {
+		t.Errorf("add button for meeting_notes_template should show 'Add a meeting notes template'.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
+
+func TestAddButtonSprintRetrospective(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "sprint_retrospective",
+		"description": "Sprint retrospective log",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/sprint_retrospective").Body.String()
+
+	if !strings.Contains(body, ">Add a sprint retrospective") {
+		t.Errorf("add button for sprint_retrospective should show 'Add a sprint retrospective'.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
+
+func TestAddButtonTeamStandup(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "team_standup",
+		"description": "Team standup log",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/team_standup").Body.String()
+
+	if !strings.Contains(body, ">Add a team standup") {
+		t.Errorf("add button for team_standup should show 'Add a team standup'.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
+
+func TestAddButtonMedicineSchedule(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "medicine_schedule",
+		"description": "Medicine schedule tracker",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/medicine_schedule").Body.String()
+
+	if !strings.Contains(body, ">Add a medicine schedule") {
+		t.Errorf("add button for medicine_schedule should show 'Add a medicine schedule'.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
