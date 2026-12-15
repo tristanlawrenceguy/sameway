@@ -159,3 +159,98 @@ func TestAddButtonHabitUsesSingular(t *testing.T) {
 		t.Errorf("add button must not show custom label 'Custom Habits' in visible text.\n\nPage body starts with:\n%s", truncate(body))
 	}
 }
+
+// AddButtonForCustomMultiWordType shows "Add a <type>" for custom types
+// whose names split into multiple words (underscores become spaces). Covers
+// acceptance items 1–4: meeting_notes_template, sprint_retrospective,
+// team_standup, my_medicine_schedule.
+func TestAddButtonForCustomMultiWordType(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	// Create a custom type with an underscore name that becomes multiple words.
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "meeting_notes_template",
+		"description": "Template for meeting notes",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/meeting_notes_template").Body.String()
+
+	if !strings.Contains(body, ">Add a meeting notes template") {
+		t.Errorf("add button for custom multi-word type should show 'Add a meeting notes template', not missing article.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
+
+// AddButtonForSprintRetrospective shows "Add a sprint retrospective". Covers
+// acceptance item 2.
+func TestAddButtonForSprintRetrospective(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "sprint_retrospective",
+		"description": "Sprint retrospective",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/sprint_retrospective").Body.String()
+
+	if !strings.Contains(body, ">Add a sprint retrospective") {
+		t.Errorf("add button should show 'Add a sprint retrospective', not missing article.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
+
+// AddButtonForTeamStandup shows "Add a team standup". Covers acceptance item 3.
+func TestAddButtonForTeamStandup(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "team_standup",
+		"description": "Team standup",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/team_standup").Body.String()
+
+	if !strings.Contains(body, ">Add a team standup") {
+		t.Errorf("add button should show 'Add a team standup', not missing article.\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
+
+// AddButtonForMyMedicineSchedule shows "Add a my medicine schedule" (grammatically
+// awkward due to the "my_" prefix, but consistently has an article). Covers
+// acceptance item 4.
+func TestAddButtonForMyMedicineSchedule(t *testing.T) {
+	t.Parallel()
+
+	_, h := newApp(t)
+
+	postJSON(t, h, http.MethodPost, "/api/types", map[string]any{
+		"name":        "my_medicine_schedule",
+		"description": "Medicine schedule",
+		"title":       "title",
+		"fields": []map[string]any{
+			{"name": "title", "type": "string"},
+		},
+	})
+
+	body := get(t, h, "/t/my_medicine_schedule").Body.String()
+
+	if !strings.Contains(body, ">Add a my medicine schedule") {
+		t.Errorf("add button should show 'Add a my medicine schedule' (article present despite awkward grammar).\n\nPage body starts with:\n%s", truncate(body))
+	}
+}
