@@ -87,14 +87,11 @@ func titleField(t *schema.Type) string {
 }
 
 // addLabel builds a button label for adding records: "Add an action" or
-// "Add a note". Multi-word names are used whole ("Add test type", "Add
-// Updated Label"), since the name already omits its article and stays
-// short. Single-word names get "a"/"an" added, trimmed to three words
-// when they would be longer.
+// "Add a note". Every type gets an indefinite article ("a"/"an"), whether
+// its name is one word (task → "Add a task") or many (meeting notes template
+// → "Add a meeting notes template"). Trimmed to three words only when the
+// original name fits in two, so the full label stays at most three.
 func addLabel(name string) string {
-	if len(strings.Fields(name)) > 1 {
-		return "Add " + name
-	}
 	var label string
 	if strings.HasPrefix(strings.ToLower(name), "a") ||
 		strings.HasPrefix(strings.ToLower(name), "e") ||
@@ -105,7 +102,10 @@ func addLabel(name string) string {
 	} else {
 		label = "Add a " + name
 	}
-	return trimLabel(label)
+	if len(strings.Fields(name)) == 1 {
+		return trimLabel(label)
+	}
+	return label
 }
 
 type errNoType string
