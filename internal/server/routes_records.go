@@ -6,7 +6,7 @@ package server
 var recordRoutes = []route{
 	{pattern: "GET /t/{type}", handle: (*Server).listPage, access: people, public: true},
 	{pattern: "POST /t/{type}/add", handle: (*Server).addRecord, access: people, tool: "create_record", reach: inward},
-	{pattern: "GET /t/{type}/{id}", handle: (*Server).recordPage, access: people, public: true},
+	{pattern: "GET /t/{type}/{id}", handle: (*Server).detailPage, access: people, public: true},
 	{pattern: "GET /t/{type}/{id}/whole", handle: (*Server).wholePage, access: people, public: true},
 	{pattern: "POST /t/{type}/{id}/parts/move", handle: (*Server).moveParts, access: people, tool: "organise_writing", reach: inward},
 	{pattern: "POST /t/{type}/{id}/delete", handle: (*Server).deleteForm, access: people, persons: "a record goes when a person deletes it, or when its making is undone", reach: inward},
