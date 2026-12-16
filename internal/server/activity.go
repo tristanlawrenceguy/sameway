@@ -224,7 +224,7 @@ func (s *Server) activityPage(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(&b, `<h2 class="sw-small sw-muted" style="margin-top:var(--sw-space-8)" id="day-%s"><time datetime="%s">%s</time></h2><ol class="sw-plain sw-stack--tight sw-panel" aria-labelledby="day-%s">`, date, date, template.HTMLEscapeString(d), date)
 			day, open = d, true
 		}
-		b.WriteString(`<li>` + string(s.event(rec, from, 3, false, told[i])) + `</li>`)
+		b.WriteString(`<li>` + string(s.event(rec, from, 3, true, told[i])) + `</li>`)
 	}
 	if open {
 		b.WriteString("</ol>")
