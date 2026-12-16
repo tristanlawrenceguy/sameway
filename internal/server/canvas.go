@@ -7,7 +7,6 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/blocks"
 	"github.com/tristanlawrenceguy/sameway/internal/chat"
@@ -200,36 +199,6 @@ func (s *Server) canvasBlock(b store.Record, convo *conversation) canvasBlock {
 	}
 }
 
-// turnIsFresh bounds how long a finished exchange keeps announcing itself.
-// A slow model can take minutes to build a page, so the whole turn counts;
-// but come back tomorrow and the canvas is calm.
-const turnIsFresh = 2 * time.Minute
-
-// inLastTurn reports whether a moment is one the person is plausibly
-// watching: inside the exchange that just finished, or in the last few
-// seconds. A glow that outlives its change would be chrome again.
-func inLastTurn(ts time.Time, convo *conversation) bool {
-	if time.Since(ts) < 10*time.Second {
-		return true
-	}
-	if convo.LastTurn.IsZero() || convo.TurnEnd.Before(convo.LastTurn) {
-		return false
-	}
-	if time.Since(convo.TurnEnd) > turnIsFresh {
-		return false
-	}
-	return !ts.Before(convo.LastTurn) && !ts.After(convo.TurnEnd.Add(2*time.Second))
-}
-
-// str reads a string field, falling back when the workspace's schema does
-// not define it.
-func str(v any, fallback string) string {
-	if s, ok := v.(string); ok && s != "" {
-		return s
-	}
-	return fallback
-}
-
 type canvasBlock struct {
 	ID        string
 	Component string
@@ -255,13 +224,35 @@ type canvasBlock struct {
 // other computers where props may arrive as a raw JSON string in SQLite.
 func blockProps(b store.Record) map[string]any {
 	raw := b.Fields["props"]
-	if m, ok := raw.(map[string]any); ok {
+	switch v := raw.(type) {
+	case map[string]any:
+		return v
+	}
+	// Handle []byte (direct SQL writes from older code paths).
+	if bts, ok := raw.([]byte); ok && len(bts) > 0 {
+		var m map[string]any
+		if err := json.Unmarshal(bts, &m); err == nil {
+			return m
+		}
+	}
+	// Handle string-encoded JSON objects (file import, sync from other computers).
+	s, ok := raw.(string)
+	if !ok || strings.TrimSpace(s) == "" {
+		return nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal([]byte(s), &m); err == nil {
 		return m
 	}
-	if s, _ := raw.(string); s != "" {
-		var m map[string]any
-		if err := json.Unmarshal([]byte(s), &m); err == nil {
-			return m
+	// Try double-encoded JSON: the string may be a quoted value wrapping another
+	// JSON object, e.g. "{"href":"..."}" (outer quotes unescaped inside) or
+	// "{\"href\":\"...\"}" (properly escaped). In both cases stripping outer
+	// quotes and re-unmarshaling yields the map.
+	if len(s) >= 2 && s[0] == '"' {
+		content := strings.Trim(s, `"`)
+		var mm map[string]any
+		if err := json.Unmarshal([]byte(content), &mm); err == nil {
+			return mm
 		}
 	}
 	return nil
