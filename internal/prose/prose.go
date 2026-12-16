@@ -40,7 +40,10 @@ func Render(markdown string, base int) template.HTML {
 	if err := md.Convert(src, &buf); err != nil {
 		return template.HTML("<p>" + template.HTMLEscapeString(markdown) + "</p>")
 	}
-	return template.HTML(Outward(captioned(buf.String(), shift.captions))) // outward.go
+	out := captioned(buf.String(), shift.captions)
+	out = linkifyHTML(out) // outward.go — bare /t/... paths → clickable links
+	out = Outward(out)     // outward.go — new-tab for external links (including those created above)
+	return template.HTML(out)
 }
 
 // outline shifts heading levels to fit the page, and lifts "Table: ..."
