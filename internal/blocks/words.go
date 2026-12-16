@@ -204,3 +204,15 @@ func (w *Workspace) title(t *schema.Type, rec *store.Record) string {
 func (w *Workspace) refTitle(f schema.Field, id string) string {
 	return records.RefTitle(w.Store, f, id)
 }
+
+// refListNames resolves each ID in a ref list to the target record's name.
+func (w *Workspace) refListNames(f schema.Field, v any) string {
+	items, _ := v.([]any)
+	names := make([]string, 0, len(items))
+	for _, it := range items {
+		if id, _ := it.(string); id != "" {
+			names = append(names, w.refTitle(f, id))
+		}
+	}
+	return schema.Names(names)
+}
