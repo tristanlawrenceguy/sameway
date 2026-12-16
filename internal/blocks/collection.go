@@ -234,7 +234,9 @@ func (ws *Workspace) fieldsOf(t *schema.Type, rec *store.Record, names []string)
 		}
 		v := Display(*f, rec.Fields[name], ws.now().Location(), ws.H24())
 		item := map[string]any{"label": f.Display(), "value": v}
-		if f.Type == "ref" && v != "" {
+		if f.RefList() {
+			item["value"] = ws.refListNames(*f, rec.Fields[name])
+		} else if f.Type == "ref" && v != "" {
 			if _, err := ws.Store.Get(f.To, v); err == nil {
 				item["href"] = relate.Page(f.To, v)
 			}

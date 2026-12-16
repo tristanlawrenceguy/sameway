@@ -189,6 +189,8 @@ func (ws *Workspace) showFields(t *schema.Type, rec *store.Record, names []strin
 		v := Display(*f, rec.Fields[name], ws.now().Location(), ws.H24())
 		if f.Type == "ref" {
 			v = ws.refTitle(*f, v)
+		} else if f.RefList() {
+			v = ws.refListNames(*f, rec.Fields[name])
 		}
 		if v != "" {
 			parts = append(parts, v)
