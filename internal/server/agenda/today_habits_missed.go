@@ -30,7 +30,7 @@ func missedSaid(sum track.Summary) string {
 	for _, p := range sum.Last[:len(sum.Last)-1] { // the days before today
 		switch {
 		case !sum.First.IsZero() && p.Start.Before(sum.First):
-		case p.Met:
+		case p.Logged:
 			kept++
 		default:
 			missed = append(missed, p.Start.Format("Mon 2 Jan"))
