@@ -2,11 +2,11 @@ package server
 
 import (
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/blocks"
 	"github.com/tristanlawrenceguy/sameway/internal/chat"
@@ -92,7 +92,7 @@ func (s *Server) canvasPage(w http.ResponseWriter, r *http.Request) {
 // blockItem renders one canvas block: the component, its span, its
 // provenance rail, and its quiet control bar.
 func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
-	v := s.canvasBlock(*blk, convo)
+	v := s.canvasBlock(blk, convo)
 	body := v.HTML
 	if v.Component == records.ComponentName {
 		body = s.chatBlock(blk, convo)
@@ -107,7 +107,7 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 			fmt.Fprintf(&b, ` data-person="%d"`, v.Person)
 		}
 	}
-	if props := blockProps(*blk); props != nil {
+	if props, _ := blk.Fields["props"].(map[string]any); props != nil {
 		if typeName, _ := props["type"].(string); typeName != "" {
 			if dot := s.dotOf(typeName); dot > 0 {
 				fmt.Fprintf(&b, ` data-dot="%d"`, dot)
@@ -123,6 +123,7 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 	// At icon size the block is a glyph with its name, opening the whole
 	// thing on its own page: everything is still reachable, in less room.
 	if v.Size == "icon" {
+		// A search's glyph opens the search page, where searching is.
 		href := "/canvas/" + v.ID
 		if v.Component == "search" {
 			href = "/search"
@@ -130,9 +131,13 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 		fmt.Fprintf(&b, `<a class="sw-block__icon" href="%s" aria-label="%s"><span aria-hidden="true">%s</span></a></li>`, href, template.HTMLEscapeString(v.Label), template.HTMLEscapeString(v.Icon))
 		return b.String()
 	}
+	// Provenance costs nothing on screen and is complete in the
+	// accessibility tree. Sighted people got it from the glow when it
+	// happened, and can get it again from the activity log.
 	if v.Provenance != "" {
 		fmt.Fprintf(&b, `<p class="sw-visually-hidden">%s</p>`, template.HTMLEscapeString(v.Provenance))
 	}
+	// A tone means something, so it is said, not only tinted: WCAG 1.4.1.
 	if word := toneWords[v.Tone]; word != "" {
 		fmt.Fprintf(&b, `<p class="sw-visually-hidden">%s</p>`, word)
 	}
@@ -142,9 +147,9 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 }
 
 // canvasBlock gathers everything the page needs about one block.
-func (s *Server) canvasBlock(b store.Record, convo *conversation) canvasBlock {
+func (s *Server) canvasBlock(b *store.Record, convo *conversation) canvasBlock {
 	name, _ := b.Fields["component"].(string)
-	props := blockProps(b)
+	props, _ := b.Fields["props"].(map[string]any)
 	actor, _ := b.Fields["actor"].(string)
 	if actor == "" {
 		actor = "assistant"
@@ -157,7 +162,7 @@ func (s *Server) canvasBlock(b store.Record, convo *conversation) canvasBlock {
 	if v, ok := b.Fields["span"].(int64); ok && v >= 1 && v <= 12 {
 		span = int(v)
 	}
-	who := blockWho(&b)
+	who := blockWho(b)
 	provenance := "Added by " + who[createdBy] + "."
 	if actor != createdBy {
 		provenance = "Added by " + who[createdBy] + ", edited by " + who[actor] + "."
@@ -170,18 +175,24 @@ func (s *Server) canvasBlock(b store.Record, convo *conversation) canvasBlock {
 	// Glow only for what changed in the exchange just finished, or in the
 	// last few seconds, so a marker never outlives the change it reports.
 	changed := ""
+	// What the workspace put there to begin with is not a change.
 	if b.Fields["created_by"] == "system" {
 	} else if inLastTurn(b.CreatedAt, convo) {
 		changed = "added"
 	} else if inLastTurn(b.UpdatedAt, convo) {
 		changed = "updated"
 	}
+	// Removing is the one thing worth a control of its own. Anything else a
+	// person wants changed, they ask for, which is faster than any form and
+	// is the whole point of having an assistant on the page.
 	editing := ""
 	if name == recordComponent {
+		// A record block edits the record: its editor posts to the record's
+		// own props, and is given every field of it (recordEditFields).
 		props, editing = s.resolveRecord(props)
 	}
 	if _, ok := blocks.Of(name); ok {
-		props = s.resolve(name, props, b.ID, onCanvas(&b, convo))
+		props = s.resolve(name, props, b.ID, onCanvas(b, convo))
 	}
 	label := blockName(name, props)
 	icon := name[:1]
@@ -197,6 +208,36 @@ func (s *Server) canvasBlock(b store.Record, convo *conversation) canvasBlock {
 		Expand: s.part(ui.Link{Href: "/canvas/" + b.ID, Label: "Expand", Context: label, Current: convo != nil && convo.FocusID == b.ID}),
 		Remove: s.form(ui.Form{Action: "/canvas/" + b.ID + "/delete", Button: &ui.Button{Label: "Remove", Context: label, Variant: ui.Quiet}}),
 	}
+}
+
+// turnIsFresh bounds how long a finished exchange keeps announcing itself.
+// A slow model can take minutes to build a page, so the whole turn counts;
+// but come back tomorrow and the canvas is calm.
+const turnIsFresh = 2 * time.Minute
+
+// inLastTurn reports whether a moment is one the person is plausibly
+// watching: inside the exchange that just finished, or in the last few
+// seconds. A glow that outlives its change would be chrome again.
+func inLastTurn(ts time.Time, convo *conversation) bool {
+	if time.Since(ts) < 10*time.Second {
+		return true
+	}
+	if convo.LastTurn.IsZero() || convo.TurnEnd.Before(convo.LastTurn) {
+		return false
+	}
+	if time.Since(convo.TurnEnd) > turnIsFresh {
+		return false
+	}
+	return !ts.Before(convo.LastTurn) && !ts.After(convo.TurnEnd.Add(2*time.Second))
+}
+
+// str reads a string field, falling back when the workspace's schema does
+// not define it.
+func str(v any, fallback string) string {
+	if s, ok := v.(string); ok && s != "" {
+		return s
+	}
+	return fallback
 }
 
 type canvasBlock struct {
@@ -215,47 +256,9 @@ type canvasBlock struct {
 	HTML              template.HTML
 	Expand            template.HTML
 	Remove            template.HTML
-	Editing           string
-}
-
-// blockProps safely extracts props from a block record regardless of whether
-// the stored value is map[string]any or a JSON-encoded string. It returns nil
-// only when neither type is present. This handles file import and sync from
-// other computers where props may arrive as a raw JSON string in SQLite.
-func blockProps(b store.Record) map[string]any {
-	raw := b.Fields["props"]
-	switch v := raw.(type) {
-	case map[string]any:
-		return v
-	}
-	// Handle []byte (direct SQL writes from older code paths).
-	if bts, ok := raw.([]byte); ok && len(bts) > 0 {
-		var m map[string]any
-		if err := json.Unmarshal(bts, &m); err == nil {
-			return m
-		}
-	}
-	// Handle string-encoded JSON objects (file import, sync from other computers).
-	s, ok := raw.(string)
-	if !ok || strings.TrimSpace(s) == "" {
-		return nil
-	}
-	var m map[string]any
-	if err := json.Unmarshal([]byte(s), &m); err == nil {
-		return m
-	}
-	// Try double-encoded JSON: the string may be a quoted value wrapping another
-	// JSON object, e.g. "{"href":"..."}" (outer quotes unescaped inside) or
-	// "{\"href\":\"...\"}" (properly escaped). In both cases stripping outer
-	// quotes and re-unmarshaling yields the map.
-	if len(s) >= 2 && s[0] == '"' {
-		content := strings.Trim(s, `"`)
-		var mm map[string]any
-		if err := json.Unmarshal([]byte(content), &mm); err == nil {
-			return mm
-		}
-	}
-	return nil
+	// Editing is what a record block tells the inline editor, the same as
+	// the record's own page: where a save goes and what it showed.
+	Editing string
 }
 
 // canvasDelete is a person removing a block; it is logged as a human action.
@@ -267,13 +270,14 @@ func (s *Server) canvasDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, _ := rec.Fields["component"].(string)
-	props := blockProps(*rec)
+	props, _ := rec.Fields["props"].(map[string]any)
 	what := records.Summarise(name, props)
 	undo, _, err := s.apply(r, records.Change{Action: "removed", Component: name, ID: id, Detail: what}, records.Op{Type: records.BlockType, ID: id})
 	if err != nil {
 		s.failed(w, r, "Not removed", err, "/")
 		return
 	}
+	// Its own page is gone with it.
 	back := web.BackOf(r, "/")
 	if strings.HasPrefix(back, "/canvas/"+id) {
 		back = "/"
