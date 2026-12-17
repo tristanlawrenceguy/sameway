@@ -57,13 +57,15 @@ func TestEverythingLeadsSomewhere(t *testing.T) {
 	}
 
 	chat := get(t, h, "/chat").Body.String()
-	for _, want := range []string{`href="/t/note/` + dentist + `"`, `href="/canvas/` + card + `"`} {
+	// A block is led to where it sits on its tab, not to its own page,
+	// which a person took for a separate place.
+	for _, want := range []string{`href="/t/note/` + dentist + `"`, `href="/#block-` + card + `"`} {
 		if !strings.Contains(chat, want) {
 			t.Errorf("the receipt under the reply should link to what was made, want %s", want)
 		}
 	}
 	activity := get(t, h, "/activity").Body.String()
-	for _, want := range []string{`<a class="sw-event__link" href="/t/note/` + dentist + `"`, `<a class="sw-event__link" href="/canvas/` + card + `"`} {
+	for _, want := range []string{`<a class="sw-event__link" href="/t/note/` + dentist + `"`, `<a class="sw-event__link" href="/#block-` + card + `"`} {
 		if !strings.Contains(activity, want) {
 			t.Errorf("the activity log should lead to what was changed, want %s", want)
 		}
@@ -72,7 +74,7 @@ func TestEverythingLeadsSomewhere(t *testing.T) {
 	// Once the card is gone, its entry says what happened but leads nowhere.
 	wantStatus(t, postForm(t, h, "/canvas/"+card+"/delete", url.Values{"from": {"/"}}), http.StatusSeeOther)
 	activity = get(t, h, "/activity").Body.String()
-	if strings.Contains(activity, `href="/canvas/`+card+`"`) {
+	if strings.Contains(activity, `href="/canvas/`+card+`"`) || strings.Contains(activity, `#block-`+card+`"`) {
 		t.Error("an entry about a removed block should not link to a page that is gone")
 	}
 

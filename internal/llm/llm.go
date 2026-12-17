@@ -79,6 +79,10 @@ type Request struct {
 	// server works with their permissions (command_mcp.go). Empty is the
 	// owner.
 	For string
+	// On is the tab the person is looking at, as a canvas id, "" for Home,
+	// for a program that runs the tools itself: its MCP server puts new
+	// blocks there, as the tools here do (command_mcp.go).
+	On string
 }
 
 // Response is the model's reply: text, tool calls, or both.

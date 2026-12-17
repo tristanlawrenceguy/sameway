@@ -167,8 +167,10 @@ func (s *Server) hrefFor(r *store.Record) string {
 		}
 		return ""
 	}
-	if _, err := s.app.Store.Get(records.BlockType, id); err == nil {
-		return "/canvas/" + id
+	// A block is led to where it sits, on its tab: its own page shows it
+	// alone, and a person sent there took it for a separate place.
+	if b, err := s.app.Store.Get(records.BlockType, id); err == nil {
+		return records.BlockPlace(canvasOf(b.Fields), id)
 	}
 	return ""
 }

@@ -35,6 +35,9 @@ func (c *Command) mcpConfig(req Request) (string, error) {
 	if req.For != "" {
 		args = append(args, "--for", req.For)
 	}
+	if req.On != "" {
+		args = append(args, "--on", req.On)
+	}
 	cfg := map[string]any{"mcpServers": map[string]any{"sameway": map[string]any{"command": exe, "args": args}}}
 	if err := json.NewEncoder(f).Encode(cfg); err != nil {
 		f.Close()

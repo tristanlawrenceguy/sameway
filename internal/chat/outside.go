@@ -45,8 +45,9 @@ func (s *Service) changesAfter(saidID string) []records.Change {
 		if id != "" {
 			if _, isType := s.Store.Types().Get(target); isType {
 				c.Href = relate.Page(target, id)
-			} else {
-				c.Href = "/canvas/" + id
+			} else if b, err := s.Store.Get(records.BlockType, id); err == nil {
+				on, _ := b.Fields["canvas"].(string)
+				c.Href = records.BlockPlace(on, id)
 			}
 		}
 		out = append([]records.Change{c}, out...)
