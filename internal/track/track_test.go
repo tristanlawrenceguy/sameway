@@ -28,7 +28,7 @@ func TestADailyStreak(t *testing.T) {
 	if len(s.Last) != 7 || !s.Last[6].Start.Equal(at("2026-09-22", 0)) || s.Last[5].Met != true || s.Last[4].Met != true || s.Last[3].Met != false {
 		t.Errorf("the last seven days, oldest first, today last: %+v", s.Last)
 	}
-	if Progress(h, s) != "not yet" {
+	if Progress(h, s) != "not logged yet" {
 		t.Errorf("a once-a-day habit not done says so, got %q", Progress(h, s))
 	}
 	s = Summarise(h, append(entries, Entry{now, 1}), now, 7)

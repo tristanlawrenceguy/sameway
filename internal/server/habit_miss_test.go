@@ -45,7 +45,7 @@ func TestAHabitSaysAMissWithoutBlame(t *testing.T) {
 		}
 	}
 	page = get(t, h, "/t/"+server.HabitType+"/"+stretch.ID).Body.String()
-	if strings.Contains(page, "back on track") || !strings.Contains(page, "Tue 10 Mar: nothing logged") {
+	if strings.Contains(page, "back on track") || !strings.Contains(page, "Tue 10 Mar: not logged yet") {
 		t.Error("after two misses the row says nothing of a run, and a day with nothing says so")
 	}
 }

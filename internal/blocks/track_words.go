@@ -48,7 +48,7 @@ func periodWords(h track.Habit, p track.Period, going bool, sum track.Summary) s
 	switch h.Aim {
 	case track.Record:
 		if !p.Logged {
-			return "nothing logged"
+			return "not logged yet"
 		}
 		return track.Amount(p.Amount, h.Unit)
 	case track.Limit:
@@ -62,11 +62,11 @@ func periodWords(h track.Habit, p track.Period, going bool, sum track.Summary) s
 	}
 	switch {
 	case going && !p.Met:
-		return "still going, " + track.Progress(h, sum) + " so far"
+		return track.Progress(h, sum)
 	case p.Met:
 		return ""
 	case !p.Logged:
-		return "nothing logged"
+		return "not logged yet"
 	}
 	return track.Amount(p.Amount, "") + " of " + track.Amount(h.Target, h.Unit)
 }

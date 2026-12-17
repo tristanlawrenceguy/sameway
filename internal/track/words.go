@@ -67,7 +67,7 @@ func Progress(h Habit, s Summary) string {
 	switch h.Aim {
 	case Record:
 		if !s.Logged {
-			return "nothing yet"
+			return "not logged yet"
 		}
 		return Amount(s.Now, h.Unit)
 	case Limit:
@@ -75,13 +75,16 @@ func Progress(h Habit, s Summary) string {
 		if s.Over > 0 {
 			return of + ", " + Amount(s.Over, "") + " over"
 		}
+		if s.Left == 0 && s.Now >= s.Target {
+			return "met — " + of
+		}
 		return of + ", " + Amount(s.Left, "") + " left"
 	}
 	if h.Unit == "" && s.Target == 1 {
 		if s.Met {
 			return "done"
 		}
-		return "not yet"
+		return "not logged yet"
 	}
 	return Amount(s.Now, "") + " of " + Amount(s.Target, h.Unit)
 }

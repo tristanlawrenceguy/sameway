@@ -135,7 +135,7 @@ func (s *Server) nudges(now time.Time) []*store.Record {
 		if err != nil {
 			continue
 		}
-		records.Record(s.app.Store, "system", records.Change{Action: "rang", Component: ReminderType, ID: rec.ID, Detail: h.Name + ": " + track.Progress(h, sum) + " so far", Href: about})
+		records.Record(s.app.Store, "system", records.Change{Action: "rang", Component: ReminderType, ID: rec.ID, Detail: h.Name + ": " + track.Progress(h, sum), Href: about})
 		rang = append(rang, rec)
 	}
 	return rang

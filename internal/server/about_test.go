@@ -121,7 +121,7 @@ func TestThingsKnowWhatTheyAreAbout(t *testing.T) {
 	rang := srv.Ring(now)
 	<-done
 	mu.Lock()
-	if len(rang) != 1 || rang[0].Fields["about"] != "/t/habit/"+water.ID || len(told) != 1 || told[0] != "Water | Water: 3 of 8 glasses so far | /t/habit/"+water.ID {
+	if len(rang) != 1 || rang[0].Fields["about"] != "/t/habit/"+water.ID || len(told) != 1 || told[0] != "Water | Water: 3 of 8 glasses | /t/habit/"+water.ID {
 		t.Errorf("the unmet habit nudges with where it stands, the met one does not: %v %v", rang, told)
 	}
 	mu.Unlock()
