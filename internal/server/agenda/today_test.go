@@ -9,7 +9,7 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/server"
 )
 
-// Today puts what is on today on one page, late first; the morning brief
+// Today puts what is on today on one page, then what is late; the morning brief
 // sends the same at the time set, once a day, leading to Today.
 func TestTodayAndItsMorningBrief(t *testing.T) {
 	t.Parallel()

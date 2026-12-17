@@ -109,7 +109,7 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 	}
 	if props, _ := blk.Fields["props"].(map[string]any); props != nil {
 		if typeName, _ := props["type"].(string); typeName != "" {
-			if dot := s.dotOf(typeName); dot > 0 {
+			if dot := s.blockDot(convo, typeName); dot > 0 { // canvas_dot.go
 				fmt.Fprintf(&b, ` data-dot="%d"`, dot)
 			}
 		}

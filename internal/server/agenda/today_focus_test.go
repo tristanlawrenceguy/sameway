@@ -32,15 +32,15 @@ func TestALongTodayStartsWithThree(t *testing.T) {
 		t.Fatalf("six start with three, the rest after: %s", truncate(page))
 	}
 	first := page[start:rest]
-	for _, want := range []string{"Send the tax form", "Book dentist", "Call the bank"} {
+	for _, want := range []string{"Send the tax form", "Reply to the school", "Renew passport"} {
 		if !strings.Contains(first, want) {
-			t.Errorf("what matters, then the latest late, start: %q missing from %s", want, first)
+			t.Errorf("what matters, then what is due today, then yesterday's, start: %q missing from %s", want, first)
 		}
 	}
-	if strings.Index(first, "Send the tax form") > strings.Index(first, "Book dentist") {
+	if strings.Index(first, "Send the tax form") > strings.Index(first, "Reply to the school") {
 		t.Error("what matters comes first")
 	}
-	if !strings.Contains(page[rest:], "Renew passport") {
+	if !strings.Contains(page[rest:], "Book dentist") {
 		t.Error("the rest are there, folded")
 	}
 
@@ -154,7 +154,7 @@ func TestTodayStartsWithWhatTheAssistantSaid(t *testing.T) {
 		t.Fatalf("a long Today starts with three: %s", truncate(page))
 	}
 	first := page[start:rest]
-	if dentist := strings.Index(first, "Call the dentist"); dentist < 0 || dentist > strings.Index(first, "Buy flowers") {
+	if dentist := strings.Index(first, "Call the dentist"); dentist < 0 || dentist > strings.Index(first, "Clean the fridge") {
 		t.Errorf("the task tagged start leads the three:\n%s", first)
 	}
 }
