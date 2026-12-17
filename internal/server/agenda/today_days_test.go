@@ -24,51 +24,15 @@ func TestTodaySaysEachDayAsAPersonPlansBy(t *testing.T) {
 	a.Store.Create("task", map[string]any{"title": "Renew passport", "due": midnight(-3)})
 	a.Store.Create("task", map[string]any{"title": "Call the bank", "due": time.Date(y.Year(), y.Month(), y.Day(), 15, 0, 0, 0, time.Local).Format(time.RFC3339)})
 	page := get(t, h, "/today").Body.String()
-	// On a short day with today tasks and no start tags, Pay rent appears
-	// in "Start with this", not duplicated under a separate "Tasks" section.
-	startEnd := strings.Index(page, "</h2>")
-	if startEnd < 0 {
-		t.Fatalf("page has Start with this heading: %s", truncate(page))
+	tasks, late, found := strings.Cut(page[strings.Index(page, ">Tasks<"):], ">Overdue<")
+	if !found || !strings.Contains(tasks, "Pay rent") || strings.Contains(tasks, "<time") {
+		t.Errorf("a whole day due today is today's, with no time, before what is late: %s", truncate(tasks))
 	}
-	start := strings.Index(page[:startEnd], "<h2>Start")
-	if start < 0 {
-		t.Fatalf("page has Start with this section: %s", truncate(page))
+	if !strings.Contains(late, `datetime="`+now.AddDate(0, 0, -3).Format("2006-01-02")+`"`) {
+		t.Errorf("a late whole day says its day, its date as the value: %s", truncate(late))
 	}
-	// Find the Start heading and its closing </h2>, then get content until next <h2> or </ul>.
-	startIdx := strings.Index(page, "<h2>Start")
-	if startIdx < 0 {
-		t.Fatalf("page has Start section: %s", truncate(page))
-	}
-	h2End := page[startIdx:]
-	h2Close := strings.Index(h2End, "</h2>")
-	if h2Close < 0 {
-		t.Fatalf("Start heading closes properly")
-	}
-	nextH2 := strings.Index(page[startIdx+h2Close+5:], "<h2>")
-	var firstSection string
-	if nextH2 >= 0 {
-		firstSection = page[startIdx : startIdx+h2Close+5+nextH2]
-	} else {
-		firstSection = page[startIdx:]
-	}
-
-	if !strings.Contains(firstSection, "Pay rent") {
-		t.Errorf("Pay rent not in first section: %s", truncate(firstSection))
-	}
-	endLi := strings.Index(firstSection, "</li>")
-	if endLi >= 0 {
-		beforeLi := firstSection[:endLi]
-		if strings.Contains(beforeLi, "<time") {
-			t.Logf("Pay rent has <time> before </li>: %s", truncate(beforeLi))
-		}
-	}
-	// Overdue section contains the late tasks; there is no separate Tasks on a short day.
-	overdue := page[strings.Index(page, ">Overdue<")+len(">Overdue<"):]
-	if !strings.Contains(overdue, `datetime="`+now.AddDate(0, 0, -3).Format("2006-01-02")+`"`) {
-		t.Errorf("a late whole day says its day, its date as the value: %s", truncate(overdue))
-	}
-	if !strings.Contains(overdue, "Yesterday at ") {
-		t.Errorf("a late task with a time says its day and time: %s", truncate(overdue))
+	if !strings.Contains(late, "Yesterday at ") {
+		t.Errorf("a late task with a time says its day and time: %s", truncate(late))
 	}
 	if !strings.Contains(page, `<time datetime="`+now.Format("2006-01-02")+`">`+now.Format("Monday 2 January")+`</time>`) {
 		t.Error("the page's day is a <time>")
@@ -124,7 +88,7 @@ func TestTheBriefSaysNothingOnAnEmptyDayAndNamesTheThree(t *testing.T) {
 		t.Fatal("a long day sends its brief")
 	}
 	time.Sleep(50 * time.Millisecond)
-	if len(sent) != 1 || !strings.Contains(sent[0], "Start with Send the tax form; Reply to the school; Book dentist") {
+	if len(sent) != 1 || !strings.Contains(sent[0], "Start with Send the tax form; Renew passport; Pay rent") {
 		t.Errorf("the brief names the three Today starts with: %v", sent)
 	}
 }

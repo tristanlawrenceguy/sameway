@@ -101,7 +101,7 @@ func tracksOf(on []*store.Record, current string) []any {
 	out := make([]any, 0, len(on))
 	for _, r := range on {
 		name, _ := r.Fields["name"].(string)
-		track := map[string]any{"title": titleOf(r), "href": relate.Page(records.FileType, r.ID), "src": "/files/" + r.ID, "type": convert.MediaType(name, "audio")}
+		track := map[string]any{"title": titleOf(r), "href": relate.Page(records.FileType, r.ID), "src": "/files/" + r.ID, "type": convert.MediaType(name, "audio"), "skipTo": skipTo(r)}
 		if skip := numberOf(r, "skip", 0); skip > 0 {
 			track["skip"] = skip
 		}
@@ -112,6 +112,11 @@ func tracksOf(on []*store.Record, current string) []any {
 	}
 	return out
 }
+
+// skipTo is where a track's skip is saved, as any of its fields is: the
+// player's Start here next time posts the second it is at there, so the
+// change is in the activity and can be undone like one made by hand.
+func skipTo(r *store.Record) string { return relate.Page(records.FileType, r.ID) + "/props" }
 
 // PlaylistExtras is a playlist's page playing it: the player holds its
 // first track, with every track under it in the playlist's order, and

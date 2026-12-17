@@ -1,7 +1,7 @@
 # Today, and the morning brief
 
 Today (`/today`) is the one page a person opens to know what to do now:
-what is late, the tasks due today, the day's events and reminders, then
+the tasks due today, what is late, the day's events and reminders, then
 what came in and waits to be sorted ([sorting.md](sorting.md)). The
 morning brief says the same as one notification. Both are read from the records, with no model asked.
 
@@ -26,6 +26,17 @@ morning brief says the same as one notification. Both are read from the records,
 - **A long day starts with three.** With six or more tasks late or due,
   three are shown and the rest folded and counted (the "most important
   tasks" method; COGA, Avoid too much content).
+- **Due today first, then what is late, nearest first.** One order says
+  a short day, the three, the rest and `GET /api/today`: what is due
+  today, then yesterday's before last week's. A person back from a week
+  away with 213 tasks late had the assistant move a few to today and
+  could not find them: the three were errands from nine days ago, and
+  today's came last of 231 folded rows. What is due today can still be
+  done on time; what has waited longest is what is offered to let go,
+  not where to start. Under the fold the twenty nearest are listed and
+  the others counted, a link from the task list ("211 more in Tasks"),
+  where they are paged under Overdue: the page was 300,000 characters
+  to scroll or to hear.
 - **What matters starts before it is due.** A task marked important or
   urgent, or of high priority, joins the three when it is due within a
   week or has no day, never the folded rest. Sorting what was in their
