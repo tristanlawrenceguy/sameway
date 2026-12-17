@@ -47,7 +47,7 @@ func TestALongTabNameIsCutInTheBarAndWholeOnItsPage(t *testing.T) {
 func inTabBar(n *html.Node) bool {
 	for p := n.Parent; p != nil; p = p.Parent {
 		for _, a := range p.Attr {
-			if a.Key == "aria-label" && a.Val == "Canvases" {
+			if a.Key == "aria-label" && a.Val == "Tabs" {
 				return true
 			}
 		}

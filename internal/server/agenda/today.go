@@ -16,7 +16,7 @@ import (
 
 // What is on today was spread over the task list, the calendar and the
 // reminders, and found by looking at each. Today puts it on one page:
-// what is late, the tasks due today, the day's events and reminders, each
+// the tasks due today, what is late, the day's events and reminders, each
 // a link. A morning brief, at a time the owner sets on Help, sends the
 // same as one notification, desktop and phone alike, leading to the page.
 // It is read from the records, no model asked, so it is there at once
@@ -97,9 +97,13 @@ func (s *Service) today(now time.Time) todayLists {
 		return nil
 	})
 	s.todayMore(&out, now, add) // today_follow.go
-	for _, l := range []*[]todayItem{&out.Late, &out.Tasks, &out.Events, &out.Reminders, &out.Deadlines, &out.FollowUps} {
+	for _, l := range []*[]todayItem{&out.Tasks, &out.Events, &out.Reminders, &out.Deadlines, &out.FollowUps} {
 		sort.SliceStable(*l, func(i, j int) bool { return (*l)[i].At.Before((*l)[j].At) })
 	}
+	// What is late is said nearest first, yesterday's before last week's:
+	// the one order of the page, the three, the rest and GET /api/today
+	// (today_focus.go says why).
+	sort.SliceStable(out.Late, func(i, j int) bool { return out.Late[i].At.After(out.Late[j].At) })
 	return out
 }
 
@@ -130,8 +134,7 @@ func (s *Service) todayPage(w http.ResponseWriter, r *http.Request) {
 	if focus := s.focusSection(l, list); focus != "" { // today_focus.go
 		b.WriteString(focus)
 	} else {
-		b.WriteString(s.lateNudge(l.Late, now)) // today_nudge.go
-		b.WriteString(list("Overdue", l.Late) + list("Tasks", l.Tasks))
+		b.WriteString(list("Tasks", l.Tasks) + s.lateNudge(l.Late, now) + list("Overdue", l.Late)) // today_nudge.go
 	}
 	b.WriteString(list("Deadlines", l.Deadlines) + list("Follow up", l.FollowUps) + list("Events", l.Events) + list("Reminders", l.Reminders))
 	habits := s.habitsToDo(now)
