@@ -11,7 +11,6 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 	"github.com/tristanlawrenceguy/sameway/internal/relate"
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
-	"github.com/tristanlawrenceguy/sameway/internal/store"
 	"github.com/tristanlawrenceguy/sameway/internal/web"
 )
 
@@ -54,9 +53,12 @@ func batchRead(r *http.Request) ([]map[string]any, error) {
 // batchWrite writes the list, or refuses it whole naming the one refused.
 func (s *Service) batchWrite(w http.ResponseWriter, r *http.Request, action string, writes []records.Writing) {
 	typ := r.PathValue("type")
+	var shows []string
 	if typ == records.BlockType {
-		s.batchBlockWrite(w, r, action, writes) // api_batch.go: block-specific path with duplicate guard
-		return
+		var refused bool
+		if shows, refused = s.blocksChecked(w, r, writes); refused { // api_batch_blocks.go
+			return
+		}
 	}
 	recs, notes, entry, at, err := records.WriteAllAs(s.app.Store, Agent(r).As(), action, typ, writes)
 	if err != nil {
@@ -79,6 +81,9 @@ func (s *Service) batchWrite(w http.ResponseWriter, r *http.Request, action stri
 	out := make([]made, len(recs))
 	for i, rec := range recs {
 		out[i] = made{rec.ID, s.apiTitle(rec), relate.Page(typ, rec.ID), ""}
+		if i < len(shows) {
+			out[i].Shows = shows[i]
+		}
 	}
 	status := http.StatusOK
 	if action == "created" {
@@ -86,72 +91,6 @@ func (s *Service) batchWrite(w http.ResponseWriter, r *http.Request, action stri
 	}
 	web.WriteJSON(w, status, map[string]any{"type": typ, "count": len(recs), "records": out, "notes": notes,
 		"undo": undoOf(entry)}) // api_undo_said.go: one change, one Undo for all
-}
-
-// batchBlockWrite handles POST /api/block with duplicate-chat guard.
-func (s *Service) batchBlockWrite(w http.ResponseWriter, r *http.Request, action string, writes []records.Writing) {
-	var shows []string
-	shows, dupIDs, refused := s.blocksChecked(w, r, writes) // api_batch_blocks.go
-	if refused {
-		return
-	}
-
-	writeIdx := make([]int, 0, len(writes))
-	for i := range writes {
-		if _, isDup := dupIDs[i]; !isDup {
-			writeIdx = append(writeIdx, i)
-		}
-	}
-	filtered := make([]records.Writing, len(writeIdx))
-	for j, idx := range writeIdx {
-		filtered[j] = writes[idx]
-	}
-
-	recs, notes, entry, at, err := records.WriteAllAs(s.app.Store, Agent(r).As(), action, records.BlockType, filtered)
-	if err != nil {
-		var ve *schema.ValidationError
-		if errors.As(err, &ve) {
-			ve.Problems = prefixed(at, ve.Problems)
-			ve.Expects = prefixed(at, ve.Expects)
-			web.WriteError(w, ve)
-			return
-		}
-		web.WriteError(w, fmt.Errorf("nothing was written: block %d could not be: %v", at, err))
-		return
-	}
-	type made struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
-		Page  string `json:"page"`
-		Shows string `json:"shows,omitempty"` // a block's: what it shows
-	}
-	out := make([]made, len(writes))
-	recMap := map[int]*store.Record{}
-	for j, rec := range recs {
-		recMap[writeIdx[j]] = rec
-	}
-	for i := range writes {
-		if id, isDup := dupIDs[i]; isDup {
-			out[i] = made{ID: id, Title: id, Page: "/c/" + canvasOf(writes[i]), Shows: shows[i]}
-		} else if rec := recMap[i]; rec != nil {
-			out[i] = made{rec.ID, s.apiTitle(rec), relate.Page(records.BlockType, rec.ID), ""}
-			if i < len(shows) {
-				out[i].Shows = shows[i]
-			}
-		}
-	}
-	status := http.StatusOK
-	if action == "created" {
-		status = http.StatusCreated
-	}
-	web.WriteJSON(w, status, map[string]any{"type": records.BlockType, "count": len(out), "records": out, "notes": notes,
-		"undo": undoOf(entry)}) // api_undo_said.go: one change, one Undo for all
-}
-
-// canvasOf returns the canvas id from a block writing's fields.
-func canvasOf(wr records.Writing) string {
-	c, _ := wr.Fields["canvas"].(string)
-	return c
 }
 
 // prefixed names each field by the record it is in, as [2].title.

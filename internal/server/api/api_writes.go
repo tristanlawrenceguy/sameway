@@ -52,24 +52,6 @@ func (s *Service) apiCreate(w http.ResponseWriter, r *http.Request) {
 			s.SeedChat(c)
 		}
 	}
-	// If this is a chat block being added to a canvas that already has the
-	// system-created one, return its ID instead of creating a duplicate.
-	if r.PathValue("type") == records.BlockType {
-		canvasID, _ := fields["canvas"].(string)
-		component, _ := fields["component"].(string)
-		if component == "chat" && canvasID != "" {
-			existingBlocks := s.app.Chat.CanvasBlocks(canvasID)
-			for _, b := range existingBlocks {
-				cb, _ := b.Fields["created_by"].(string)
-				comp, _ := b.Fields["component"].(string)
-				if comp == "chat" && cb == "system" {
-					w.Header().Set("Location", "/api/"+records.BlockType+"/"+b.ID)
-					web.WriteJSON(w, http.StatusCreated, shownRecord{s.titled(b), shows, s.layoutOf(r, b), nil, nil})
-					return
-				}
-			}
-		}
-	}
 	rec, notes, entry, err := records.WriteNoted(s.app.Store, agent.As(), "created", r.PathValue("type"), "", fields)
 	if err != nil {
 		web.WriteError(w, err)

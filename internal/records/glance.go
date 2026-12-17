@@ -144,6 +144,19 @@ func RefTitle(st *store.Store, f schema.Field, id string) string {
 	return Name(st, t, rec)
 }
 
+// RefNames is what a list of refs names, each as RefTitle says it, in its
+// order: how the list reads on a page, in a block and typed in to change.
+func RefNames(st *store.Store, f schema.Field, v any) string {
+	items, _ := v.([]any)
+	names := make([]string, 0, len(items))
+	for _, it := range items {
+		if id, _ := it.(string); id != "" {
+			names = append(names, RefTitle(st, f, id))
+		}
+	}
+	return schema.Names(names)
+}
+
 // StateWorth says whether a field is a record's state (its stage, or a
 // status or state) and whether its value is worth saying: a stage when it
 // says more than the tick (Doing; To do and Done are the tick), a status

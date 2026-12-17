@@ -90,6 +90,11 @@ func (b *Book) applyOne(op Op) (Op, *store.Record, error) {
 	if op.Type == SettingOp {
 		return b.applySetting(op)
 	}
+	if op.Type == BlockType && op.After != nil {
+		if err := b.blockFits(op); err != nil { // block_rules.go
+			return Op{}, nil, err
+		}
+	}
 	var cur *store.Record
 	if op.ID != "" {
 		cur, _ = b.Store.Get(op.Type, op.ID)

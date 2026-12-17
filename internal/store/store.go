@@ -182,10 +182,6 @@ func quote(ident string) string {
 	return `"` + strings.ReplaceAll(ident, `"`, `""`) + `"`
 }
 
-// DB returns the underlying *sql.DB for test access only; do not use in
-// production code.
-func (s *Store) DB() *sql.DB { return s.db }
-
 // NewID returns a 16 character, URL safe, lowercase random id.
 func NewID() string {
 	var b [10]byte
