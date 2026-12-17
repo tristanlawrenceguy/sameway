@@ -130,6 +130,8 @@ type Service struct {
 	// current is the tab the person is looking at while a turn runs: "" is
 	// Home. New blocks land there, and the prompt describes that tab.
 	current string
+	// told is the tab a tool process was told of (Looking, people.go).
+	told string
 }
 
 // Available reports whether the workspace has the content types the chat
@@ -203,7 +205,7 @@ func (s *Service) sendTurn(ctx context.Context, canvas, text, fileID string, on 
 	if err != nil {
 		return nil, err
 	}
-	req := llm.Request{System: s.systemPrompt(history), Messages: history, Tools: s.toolsFor(s.Tools(), history), For: s.forWhom()} // toolset.go, reach.go
+	req := llm.Request{System: s.systemPrompt(history), Messages: history, Tools: s.toolsFor(s.Tools(), history), For: s.forWhom(), On: s.current} // toolset.go, reach.go
 	if on != nil && s.runsToolsOutside() {
 		// The tools run in another program; the log is where their
 		// changes show, so it is watched while the turn runs.

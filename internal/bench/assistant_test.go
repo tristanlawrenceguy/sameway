@@ -80,6 +80,7 @@ func TestAssistant(t *testing.T) {
 	set = append(set, shapes()...)
 	set = append(set, meetings()...)
 	set = append(set, music()...) // music_test.go
+	set = append(set, where()...) // where_test.go
 	switch os.Getenv("SAMEWAY_BENCH_SET") {
 	case "newcomer":
 		set = newcomer() // newcomer_test.go
@@ -158,7 +159,7 @@ func runOne(t *testing.T, exe, model string, r request, run int) result {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	began := time.Now()
-	rec, err := a.Chat.SendLive(ctx, "", r.say, "", nil)
+	rec, err := a.Chat.SendLive(ctx, lookingAt(a, r.name), r.say, "", nil) // where_test.go
 	res.Seconds = time.Since(began).Seconds()
 	if err != nil {
 		res.Why = "the turn failed: " + err.Error()

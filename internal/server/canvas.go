@@ -98,7 +98,7 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 		body = s.chatBlock(blk, convo)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<li class="sw-block sw-reveal" id="block-%[1]s" data-block-id="%[1]s" data-block-component="%s" data-actor="%s" data-frame="%s" data-tone="%s" data-size="%s" data-block-label="%[7]s"`,
+	fmt.Fprintf(&b, `<li class="sw-block sw-reveal" data-block-id="%s" data-block-component="%s" data-actor="%s" data-frame="%s" data-tone="%s" data-size="%s" data-block-label="%s"`,
 		v.ID, v.Component, v.Actor, v.Frame, v.Tone, v.Size, template.HTMLEscapeString(v.Label))
 	if v.Changed != "" {
 		fmt.Fprintf(&b, ` data-changed="%s"`, v.Changed)

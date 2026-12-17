@@ -22,8 +22,18 @@ func (s *Service) For(v records.Visitor) *Service {
 		return s
 	}
 	c := *s
-	c.who, c.convo, c.current = v, "", ""
+	c.who, c.convo, c.current = v, "", s.told
 	return &c
+}
+
+// Looking tells a service that runs one turn's tools in a process of its
+// own (sameway mcp --on) which tab the person is looking at, whoever the
+// turn works for. Without it that process took every tab for Home: "add
+// it here", asked from Garden, landed on Home.
+func (s *Service) Looking(canvas string) {
+	if s.HasCanvas(canvas) {
+		s.current, s.told = canvas, canvas
+	}
 }
 
 // owner says whether the one this service speaks for may do everything.
