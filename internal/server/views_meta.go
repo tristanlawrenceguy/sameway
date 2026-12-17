@@ -31,7 +31,11 @@ func (s *Server) lede(r *http.Request, t *schema.Type, rec *store.Record) templa
 		box = string(s.component("mark", props))
 	}
 	// A div, not a p: a form inside a p ends the p, and the line came apart.
-	return template.HTML(`<div class="sw-lede">` + box + " " + s.facts(t, rec, factOpts{Made: true, Boxed: box != "", Chips: true, From: s.from(r, t, rec)}) + `</div>`)
+	facts := s.facts(t, rec, factOpts{Made: true, Boxed: box != "", Chips: true, From: s.from(r, t, rec)})
+	if facts == "" {
+		return template.HTML(`<div class="sw-lede">` + box + `</div>`)
+	}
+	return template.HTML(`<div class="sw-lede">` + box + " · " + facts + `</div>`)
 }
 
 // countText says "N <label>" or "1 <label>" using the type's label-aware
@@ -120,7 +124,11 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 		read = f.ReadOnly
 	}
 	if !said && (o.Made || !t.HasDay() || read) {
-		out = strings.TrimSpace(out + " " + s.whenMade(rec, o))
+		if out == "" {
+			out = s.whenMade(rec, o)
+		} else {
+			out = out + " · " + s.whenMade(rec, o)
+		}
 	}
 	return out
 }
