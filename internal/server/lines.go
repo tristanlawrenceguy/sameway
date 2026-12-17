@@ -110,6 +110,14 @@ func (s *Server) say(props, fields map[string]any, href string) {
 		}
 	}
 
+	// Transform old machine-readable habit status phrases in reminder ring
+	// entries to human-readable equivalents. Only applies when the action is
+	// "rang" on a reminder component, so /today and detail pages are not
+	// affected (they use the now-fixed track/words.go output).
+	if w.Action == "rang" && w.Target == "reminder" {
+		detail = sayHabitStatus(detail)
+	}
+
 	if detail != "" {
 		props["detail"] = detail
 	}
@@ -173,4 +181,29 @@ func (s *Server) messageProps(m *store.Record, from string, latest bool) map[str
 		props["undoAll"] = "/chat/" + m.ID + "/undo"
 	}
 	return props
+}
+
+// sayHabitStatus converts old machine-readable habit status phrases in
+// reminder ring entries into human-readable equivalents matching what
+// appears on habit pages and /today. The nudges path used to store raw
+// track.Progress output as detail; this fixes the display only.
+func sayHabitStatus(detail string) string {
+	// "not yet so far" → "not logged yet" (suffix check first, more specific)
+	if strings.HasSuffix(detail, ": not yet so far") {
+		return strings.TrimSuffix(detail, ": not yet so far") + ": not logged yet"
+	}
+	// ", still going, not yet so far" → "not logged yet" (suffix check, most specific)
+	if strings.HasSuffix(detail, ", still going, not yet so far") {
+		return strings.TrimSuffix(detail, ", still going, not yet so far") + ": not logged yet"
+	}
+	// "Habit name: X of Y units so far" → strip the entire count portion.
+	// Find the last colon-space before "so far"; everything after it is machine
+	// status text to discard. The part before that colon is the habit name.
+	if i := strings.LastIndex(detail, ": "); i != -1 {
+		suffix := detail[i+2:] // everything after the last ": "
+		if strings.HasSuffix(suffix, " so far") {
+			return detail[:i] + ": not logged yet"
+		}
+	}
+	return detail
 }
