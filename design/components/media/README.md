@@ -32,6 +32,13 @@ plays that track here, and when a track ends the next one plays. The one
 playing is marked and named on the player. Music is not written down by
 itself.
 
+Talking before a song is skipped with one press while listening. Once
+music has played for a second the bar has Start here next time; a press
+keeps that second as the track's Skip intro, and from then on it starts
+there, on its page, its album and in playlists. The player says what
+changed, once, with Undo beside it, and the music plays on. The button is
+not there at rest, and seeking back still reaches what was skipped.
+
 ## Writing it down
 
 A recording is written down on the computer that hosts the workspace, by

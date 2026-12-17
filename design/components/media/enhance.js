@@ -8,7 +8,8 @@
 // their line, and the line being heard is marked, never announced and
 // never scrolled to. Nothing plays by itself, one recording pauses when
 // another starts, and one this browser cannot play says so. An album's
-// tracks play here one after another, once someone has started one.
+// tracks play here one after another, once someone has started one, and
+// while music plays one press keeps this moment as where the track starts.
 (function () {
   "use strict";
   function clock(s) {
@@ -71,8 +72,11 @@
       rate.appendChild(opt);
     });
     speed.appendChild(rate);
-    bar.append(play, back, fwd, time, seek, speed);
-    // Empty until this browser cannot play it; then it says so, once.
+    // There only while music plays, and while it has focus (offer).
+    var keep = button("Start here next time", ", " + title);
+    keep.hidden = true;
+    bar.append(play, back, fwd, time, seek, speed, keep);
+    // Empty until it cannot be played, or a track's start is kept: said once.
     var trouble = document.createElement("p");
     trouble.className = "sw-media__trouble";
     trouble.setAttribute("role", "status");
@@ -95,6 +99,7 @@
       // a value that changes on every tick is read out on every tick.
       if (!focused) { seek.value = String(Math.floor(media.currentTime)); said(); }
       mark();
+      offer();
     }
     function state() {
       play.firstChild.nodeValue = media.paused ? "Play" : "Pause";
@@ -150,7 +155,7 @@
       else if (e.key === "End" && isFinite(media.duration)) { e.preventDefault(); moved(media.duration); }
     });
     ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (ev) { media.addEventListener(ev, show); });
-    ["play", "pause", "ended"].forEach(function (ev) { media.addEventListener(ev, function () { state(); mark(); }); });
+    ["play", "pause", "ended"].forEach(function (ev) { media.addEventListener(ev, function () { state(); mark(); offer(); }); });
     // One sound at a time: starting this one pauses any other on the page,
     // a recording or a video.
     media.addEventListener("play", function () {
@@ -173,6 +178,8 @@
       title = a.textContent;
       fig.querySelector(".sw-media__title").textContent = title;
       play.lastChild.textContent = " " + title;
+      keep.lastChild.textContent = ", " + title;
+      trouble.textContent = ""; // what was said was about the last track
       seek.setAttribute("aria-label", "Where in " + title);
       if (get) { get.href = src.split("#")[0]; get.lastChild.textContent = " " + title; }
       cues.forEach(function (c) { c.removeAttribute("aria-current"); });
@@ -187,6 +194,48 @@
     media.addEventListener("ended", function () {
       var i = tracks.findIndex(function (t) { return t.getAttribute("aria-current") === "true"; });
       if (i >= 0 && i + 1 < tracks.length) track(tracks[i + 1]);
+    });
+    // Talking before a song: a press keeps the second it is at as the
+    // track's skip, saved as any field is, so it is in the activity. The
+    // player says the outcome once, its Undo beside it, and plays on.
+    function held() { // the track playing, or the player's own recording
+      var li = tracks.find(function (t) { return t.getAttribute("aria-current") === "true"; });
+      return li ? li.querySelector("a") : media;
+    }
+    function offer() {
+      if (document.activeElement === keep) return;
+      keep.hidden = !(held().getAttribute("data-skip-to") && !media.paused && media.currentTime >= 1);
+    }
+    keep.addEventListener("blur", function () { setTimeout(offer, 0); });
+    function post(action, fields, then) {
+      fetch(action, { method: "POST", body: new URLSearchParams(fields), credentials: "same-origin", headers: { "X-Requested-With": "sameway-mark" } })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(function (html) {
+          var t = document.createElement("template");
+          t.innerHTML = html.trim();
+          var undo = t.content.querySelector("form.sw-outcome__undo"), ok = !t.content.querySelector("[data-outcome=failed]");
+          var words = ["title", "message"].map(function (k) { var x = t.content.querySelector(".sw-alert__" + k); return x ? x.lastChild.textContent.trim() : ""; }).filter(Boolean).join(". ");
+          trouble.replaceChildren.apply(trouble, undo ? [words + " ", undo] : [words]);
+          then(ok, undo);
+        })
+        .catch(function () { trouble.textContent = "That was not saved. Try again."; });
+    }
+    keep.addEventListener("click", function () {
+      var a = held(), at = Math.floor(media.currentTime), was = a.getAttribute("data-src");
+      if (at < 1) return;
+      post(a.getAttribute("data-skip-to"), { "prop-skip": at }, function (ok, undo) {
+        if (!ok) return;
+        if (was !== null) a.setAttribute("data-src", was.split("#")[0] + "#t=" + at);
+        if (!undo) return;
+        undo.addEventListener("submit", function (e) {
+          e.preventDefault();
+          post(undo.action, new FormData(undo), function (ok) {
+            if (ok && was !== null) a.setAttribute("data-src", was);
+            offer();
+            (keep.hidden ? play : keep).focus();
+          });
+        });
+      });
     });
     // Opened at a line of the transcript (a meeting's decision links to
     // where it was said): the player is set there, to play from it.
