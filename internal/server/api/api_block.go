@@ -52,6 +52,10 @@ func (s *Service) blockCheck(fields map[string]any, was *store.Record) (shows st
 	if !newProps && !newComponent {
 		return "", nil // moved or restyled: what it shows is as it was
 	}
+	// Props sent as text are read first, so what is checked is what is kept.
+	if err := records.PropsObject(fields); err != nil {
+		return "", &web.APIError{Code: "invalid", Message: err.Error()}
+	}
 	name, _ := fields["component"].(string)
 	props, _ := fields["props"].(map[string]any)
 	if was != nil {
