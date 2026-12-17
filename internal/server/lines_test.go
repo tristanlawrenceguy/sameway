@@ -58,7 +58,7 @@ func TestChangesMadeSaysWhatTheLogSays(t *testing.T) {
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("Changes made should say %q, got %q\n%s", want, got, chat)
 	}
-	if !strings.Contains(chat, `href="/t/note/`) || !strings.Contains(chat, `href="/canvas/`) {
+	if !strings.Contains(chat, `href="/t/note/`) || !strings.Contains(chat, `href="/#block-`) {
 		t.Errorf("each change should lead to what it made\n%s", chat)
 	}
 	if strings.Contains(chat, "ui.text") || strings.Contains(chat, "(note)") {

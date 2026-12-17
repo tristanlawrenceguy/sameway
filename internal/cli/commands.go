@@ -130,9 +130,11 @@ func (c *ctx) mcpCmd() error {
 	assistant := fs.Bool("assistant", false, "the client is the assistant in the app")
 	only := fs.String("tools", "", "the assistant's tools to list, comma separated; the rest come by more_tools")
 	forWhom := fs.String("for", "", "whom the assistant works for, when not the owner, as JSON: it then has their permissions")
+	on := fs.String("on", "", "the tab the person is looking at, as a canvas id: the assistant's new blocks go there")
 	if err := fs.Parse(c.args); err != nil {
 		return err
 	}
+	a.Chat.Looking(*on)
 	fmt.Fprintf(c.Stderr, "sameway mcp: serving %q from %s\n", a.Workspace.Config.Name, a.Workspace.Dir)
 	// The server beside it, or a person, may change the types meanwhile.
 	ctx, stop := context.WithCancel(context.Background())

@@ -193,5 +193,7 @@ func (s *Service) updateComponent(id string, props map[string]any, l look) toolR
 	if err != nil {
 		return fail("could not update block %s: %v", id, err)
 	}
-	return toolResult{text: showing("updated "+strings.Join(what, " and ")+" on block "+id, shows), change: &records.Change{Action: "updated", Component: name, ID: id, Detail: records.Summarise(name, props), Href: "/canvas/" + id, Ops: done}}
+	// Where it is now, in the same words as a block just added.
+	where := fmt.Sprintf("updated %s on block %s, now on %s, %s", strings.Join(what, " and "), id, s.tabSaid(on), s.placeSaid(on, id))
+	return toolResult{text: showing(where, shows), change: &records.Change{Action: "updated", Component: name, ID: id, Detail: records.Summarise(name, props), Href: records.BlockPlace(on, id), Ops: done}}
 }
