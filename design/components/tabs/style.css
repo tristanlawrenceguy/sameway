@@ -1,14 +1,22 @@
-/* Tabs: sibling pages in a row, the current one underlined in the accent.
-   Switching is a page navigation, so this needs no script. */
-.sw-tabs { margin-bottom: var(--sw-space-6); border-bottom: 1px solid var(--sw-color-border); }
-.sw-tabs__list { display: flex; flex-wrap: wrap; gap: var(--sw-space-1); }
+/* Tabs: sibling pages in one row, the current one underlined in the accent.
+   Switching is a page navigation. The row never wraps: tabs wider than the
+   page scroll sideways, so the bar is one line tall at any number of tabs
+   and any width, and enhance.js keeps the tab here and the tab in focus in view. */
+.sw-tabs { margin-bottom: var(--sw-space-6); border-bottom: 1px solid var(--sw-color-border); min-width: 0; }
+.sw-tabs__list { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: var(--sw-space-1); }
+/* A tab is as wide as its name and no wider than the bar, where a long word
+   breaks. No space under it: wide spacing (23-comfort.css) sets paragraphs
+   and list items apart, and a tab is neither. */
+.sw-tabs .sw-tabs__list > li { flex: none; max-width: 100%; margin: 0; }
 .sw-tabs .sw-link {
   display: inline-flex; align-items: center; min-height: var(--sw-size-target);
-  padding: 0 var(--sw-space-3); margin-bottom: -1px;
+  padding: 0 var(--sw-space-3);
   border-bottom: 3px solid transparent; border-radius: var(--sw-radius-md) var(--sw-radius-md) 0 0;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
   color: var(--sw-color-fg-muted); font-weight: 500; overflow-wrap: anywhere;
 }
+/* The row cuts off what is drawn outside it, so the focus ring is drawn inside the tab. */
+.sw-tabs .sw-link:focus-visible { outline-offset: calc(-1 * var(--sw-focus-width)); }
 .sw-tabs .sw-link:hover { background: var(--sw-color-bg-muted); color: var(--sw-color-fg); }
 /* The other tabs are underlined links, pressable without a pointer to find
    them; the one here has its bar, its weight and the text colour instead. */

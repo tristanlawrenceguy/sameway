@@ -65,7 +65,7 @@ func TestMusicSaysWhatItIsAndListsItsAlbum(t *testing.T) {
 	}
 	page := get(t, h, "/t/file/"+second).Body.String()
 	for _, want := range []string{"Mara Ellison · FLAC · 44.1 kHz, 16 bit", `id="media-` + second + `-album">Harbour Songs<span class="sw-visually-hidden">, 2 tracks</span>`,
-		`<li class="sw-media__track"><a class="sw-link" href="/t/file/` + first + `" data-src="/files/` + first + `" data-type="audio/flac">First Light</a></li><li class="sw-media__track" aria-current="true"><a class="sw-link" href="/t/file/` + second + `"`} {
+		`<li class="sw-media__track"><a class="sw-link" href="/t/file/` + first + `" data-src="/files/` + first + `" data-type="audio/flac" data-skip-to="/t/file/` + first + `/props">First Light</a></li><li class="sw-media__track" aria-current="true"><a class="sw-link" href="/t/file/` + second + `"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the track's page should have %s\n%s", want, page)
 		}
@@ -110,7 +110,7 @@ func TestAPlaylistPlaysItsTracksInItsOwnOrder(t *testing.T) {
 	page := get(t, h, "/t/playlist/"+list.ID).Body.String()
 	for _, want := range []string{`id="playlist-` + list.ID + `-title">Open Road<`, `<source src="/files/` + road + `"`,
 		`-album">Evening<span class="sw-visually-hidden">, 2 tracks</span>`,
-		`<li class="sw-media__track" aria-current="true"><a class="sw-link" href="/t/file/` + road + `" data-src="/files/` + road + `" data-type="audio/flac">Open Road</a></li><li class="sw-media__track"><a class="sw-link" href="/t/file/` + tide + `"`} {
+		`<li class="sw-media__track" aria-current="true"><a class="sw-link" href="/t/file/` + road + `" data-src="/files/` + road + `" data-type="audio/flac" data-skip-to="/t/file/` + road + `/props">Open Road</a></li><li class="sw-media__track"><a class="sw-link" href="/t/file/` + tide + `"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the playlist's page should have %s\n%s", want, page)
 		}
