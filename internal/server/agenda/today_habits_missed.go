@@ -33,7 +33,7 @@ func missedSaid(sum track.Summary) string {
 		case p.Met:
 			kept++
 		default:
-			missed = append(missed, p.Start.Format("Mon"))
+			missed = append(missed, p.Start.Format("Mon 2 Jan"))
 		}
 	}
 	if kept < 3 || len(missed) == 0 {

@@ -52,7 +52,7 @@ func RingWords(st *store.Store, rec *store.Record, now time.Time) (text, url str
 	if t.Name == records.HabitType {
 		h := HabitOf(target)
 		sum := track.Summarise(h, EntriesOf(st, h.ID), now, 1)
-		text = h.Name + ": " + track.Progress(h, sum) + " so far"
+		text = h.Name + ": " + track.Progress(h, sum)
 	}
 	return text, url
 }

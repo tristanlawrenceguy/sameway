@@ -52,7 +52,7 @@ func TestARecordOfTheLatest(t *testing.T) {
 		t.Errorf("a day with nothing logged is not a reading of nought: %+v", s.Last)
 	}
 	s = Summarise(h, entries, at("2026-09-23", 8), 3)
-	if s.Logged || Progress(h, s) != "nothing yet" {
+	if s.Logged || Progress(h, s) != "not logged yet" {
 		t.Errorf("nothing today yet, got %q", Progress(h, s))
 	}
 }

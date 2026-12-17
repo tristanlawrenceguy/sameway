@@ -19,7 +19,7 @@ func TestTodaySaysTheDaysAHabitWasMissed(t *testing.T) {
 	a.Store.Create("habit", map[string]any{"name": "Water"})
 	a.Store.Create("habit", map[string]any{"name": "Water"})
 	page := get(t, h, "/today").Body.String()
-	missed := tonight.AddDate(0, 0, -3).Format("Mon") + " and " + tonight.AddDate(0, 0, -2).Format("Mon")
+	missed := tonight.AddDate(0, 0, -3).Format("Mon 2 Jan") + " and " + tonight.AddDate(0, 0, -2).Format("Mon 2 Jan")
 	if !strings.Contains(page, "not kept "+missed) {
 		t.Errorf("the days missed are said: want %q in %s", missed, truncate(page))
 	}

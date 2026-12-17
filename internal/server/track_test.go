@@ -39,7 +39,7 @@ func TestAHabitIsTrackedOutOfTheBox(t *testing.T) {
 	a.Store.Create(server.EntryType, map[string]any{"habit": water.ID, "at": when.Store(tonight, false), "amount": 3})
 
 	page := get(t, h, "/").Body.String()
-	for _, want := range []string{`data-component="tracker"`, `data-id="` + water.ID + `" data-met="false"`, `3 of 8 glasses`, `2 days in a row`, `aria-valuenow="3"`, `aria-valuemax="8"`, `data-id="` + stretch.ID + `"`, `not yet`, `action="/habit/` + water.ID + `/log"`} {
+	for _, want := range []string{`data-component="tracker"`, `data-id="` + water.ID + `" data-met="false"`, `3 of 8 glasses`, `2 days in a row`, `aria-valuenow="3"`, `aria-valuemax="8"`, `data-id="` + stretch.ID + `"`, `not logged yet`, `action="/habit/` + water.ID + `/log"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the tracker shows each habit against its target with its streak and a Log press, missing %q\n%s", want, page)
 		}
