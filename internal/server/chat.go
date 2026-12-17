@@ -60,6 +60,8 @@ type conversation struct {
 	// Panes which side panes its tab has; see measure.go.
 	Measure bool
 	Panes   string
+	// dots is each list's colour as this page worked it out; canvas_dot.go.
+	dots map[string]int
 }
 
 type conversationView struct {
