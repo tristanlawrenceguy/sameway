@@ -30,7 +30,7 @@ func (s *Server) entriesApart(recs []*store.Record) []string {
 				return s.recordWays(t, rec)
 			}
 		}
-		return append(ways, "at "+s.momentWords(r.CreatedAt), "at "+s.secondWords(r.CreatedAt))
+		return ways // time-based apart is redundant; <time> element already shows this
 	}, func(i int) string {
 		// Numbered as the records they are about are, so an entry and
 		// its record's row say the same.
