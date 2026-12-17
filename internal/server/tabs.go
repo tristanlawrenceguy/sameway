@@ -10,11 +10,12 @@ import (
 // Tabs are canvases. Home is the first, at /; every canvas record is one
 // more tab at /c/<id>, with blocks of its own. Switching tabs is a page
 // navigation, like everything else here, so the bar is a list of links and
-// needs no script; and it only appears once there is a second tab, because
+// works without a script; and it only appears once there is a second tab, because
 // a bar with one tab is chrome saying nothing.
 
-// tabBar renders the list of canvases with the current one marked, or
-// nothing when Home is the only one.
+// tabBar renders the list of tabs with the current one marked, or nothing
+// when Home is the only one. The landmark is named Tabs, the word a person
+// and the assistant are told; canvas is the word in the code.
 func (s *Server) tabBar(current string) template.HTML {
 	canvases := s.app.Chat.Canvases()
 	if len(canvases) < 2 {
@@ -27,7 +28,7 @@ func (s *Server) tabBar(current string) template.HTML {
 		// the tab's own heading.
 		items = append(items, map[string]any{"href": c.Path, "label": trim.Title(c.Name), "current": c.ID == current})
 	}
-	return s.component("tabs", map[string]any{"label": "Canvases", "items": items})
+	return s.component("tabs", map[string]any{"label": "Tabs", "items": items})
 }
 
 // tabName is what a tab's page is called, in its window title and its
