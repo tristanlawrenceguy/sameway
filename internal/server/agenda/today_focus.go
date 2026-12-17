@@ -67,21 +67,28 @@ func tagged(rec *store.Record, tag string) bool {
 	return false
 }
 
-// focus splits the late and due tasks into the three to start with and the
-// rest, when there are enough to need it: those that matter first, then
-// the latest late, then what is due earliest today. What matters includes
-// what the person marked so that is not due yet: sorting what was in their
-// head, they were told to start with the council tax and the dentist, and
-// Today went on starting with two errands from a fortnight ago, because
-// neither was due today. Those join the three, never the rest.
+// focus splits the due and late tasks into the three to start with and the
+// rest, when there are enough to need it. One order says both: what is due
+// today first, then what is late, yesterday's before last week's. A person
+// back from a week away, 213 tasks late, had the assistant move a few to
+// today and could not find them: Today started with two errands from nine
+// days ago, and today's twenty came last of the rest, after every late one.
+// What is due today can still be done on time; what has waited longest is
+// what is offered to let go (today_letgo.go), not where to start.
+//
+// What matters comes before that order, and includes what the person
+// marked that is not due yet: sorting what was in their head, they were
+// told to start with the council tax and the dentist, and neither was due
+// today. Those join the three, never the rest.
 //
 // What the assistant said to start with leads on any day, a short one too:
 // told to start with the dentist, a person with four tasks due found Today
 // without it, the same two answers to "what now?". On a short day only
-// those tagged start come first; the rest stay as they were, unfolded.
+// those tagged start come first; the rest stay as they were, unfolded, and
+// a short day with nothing said is read whole under its own headings.
 func (s *Service) focus(l todayLists) (first, rest []todayItem) {
 	var all []todayItem
-	for _, list := range [][]todayItem{l.Late, l.Tasks} {
+	for _, list := range [][]todayItem{l.Tasks, l.Late} {
 		for _, it := range list {
 			if it.Type == "task" {
 				all = append(all, it)
@@ -96,48 +103,21 @@ func (s *Service) focus(l todayLists) (first, rest []todayItem) {
 			starts++
 		}
 	}
-	short := len(all) < focusFrom
-	hasToday := len(l.Tasks) > 0
-	if short && starts == 0 && !hasToday {
+	n := focusOn
+	if len(all) < focusFrom {
+		n = min(starts, focusOn)
+	}
+	if n == 0 {
 		return nil, nil
 	}
+	// Stable, so each standing keeps the one order: today, late, not yet due.
 	sort.SliceStable(pool, func(i, j int) bool {
 		if start[pool[i].ID] != start[pool[j].ID] {
 			return start[pool[i].ID]
 		}
-		if matters[pool[i].ID] != matters[pool[j].ID] {
-			return matters[pool[i].ID]
-		}
-		// A task with no day comes after those with one.
-		if pool[i].At.IsZero() != pool[j].At.IsZero() {
-			return pool[j].At.IsZero()
-		}
-		return pool[i].At.Before(pool[j].At)
+		return matters[pool[i].ID] && !matters[pool[j].ID]
 	})
-	if short && hasToday && starts == 0 {
-		todayIDs := map[string]bool{}
-		for _, it := range l.Tasks {
-			if it.Type == "task" {
-				todayIDs[it.ID] = true
-			}
-		}
-		var lateOnly []todayItem
-		for _, it := range pool {
-			if todayIDs[it.ID] {
-				first = append(first, it)
-			} else {
-				lateOnly = append(lateOnly, it)
-			}
-		}
-		rest = lateOnly
-		return first, rest
-	} else if starts > 0 && short {
-		first = pool[:min(starts, focusOn)]
-	} else if starts > 0 {
-		first = pool[:focusOn]
-	} else {
-		first = pool[:focusOn]
-	}
+	first = pool[:n]
 	chosen := map[string]bool{}
 	for _, it := range first {
 		chosen[it.ID] = true
@@ -156,6 +136,7 @@ const soonDays = 7
 // mattersSoon is the tasks marked as mattering that are not done, not
 // already late or due, and due within soonDays or on no day at all; one
 // tagged start on any day, as the assistant said to start with it now.
+// The earliest day first, one with no day after those with one.
 func (s *Service) mattersSoon(have []todayItem) []todayItem {
 	t, ok := s.app.Types.Get("task")
 	if !ok {
@@ -184,8 +165,20 @@ func (s *Service) mattersSoon(have []todayItem) []todayItem {
 			out = append(out, it)
 		}
 	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].At.IsZero() != out[j].At.IsZero() {
+			return out[j].At.IsZero()
+		}
+		return out[i].At.Before(out[j].At)
+	})
 	return out
 }
+
+// restShown is how many of the rest are listed under the fold. The rest of
+// a pile was printed whole: 231 rows with their presses, 300,000 characters
+// to scroll or to hear, oldest first. The nearest are listed and the others
+// counted, in the task list, where they are paged under Overdue.
+const restShown = 20
 
 // focusSection is Start with these, and the rest folded; on a short day
 // only what the assistant said to start with, then the rest as usual; or
@@ -218,23 +211,17 @@ func (s *Service) focusSection(l todayLists, list func(string, []todayItem) stri
 		if len(first) == 1 {
 			these = "this"
 		}
-		var lead string
-		for _, it := range first {
-			if s.startsWith(it) {
-				lead += these + ". "
-				break
-			}
-		}
-		out := list("Start with "+these, first)
-		if lead != "" {
-			out = `<p>The assistant said to start with ` + these + `.</p>` + out
-		}
-		return out + s.lateNudge(lateRest, s.Now()) + list("Overdue", lateRest) + list("Tasks", dueRest) // today_nudge.go
+		return `<p>The assistant said to start with ` + these + `.</p>` + list("Start with "+these, first) +
+			list("Tasks", dueRest) + s.lateNudge(lateRest, s.Now()) + list("Overdue", lateRest) // today_nudge.go
 	}
 	out := `<p>` + template.HTMLEscapeString(fmt.Sprintf("%d tasks are late or due. Start with these three%s; the rest wait below.", n, s.firstWhy(first))) + `</p>` +
 		s.letGoOffer(append(append([]todayItem{}, first...), rest...)) + list("Start with these", first) // today_letgo.go
-	if body, err := s.app.Registry.RenderSlot("disclosure", map[string]any{"label": "The rest", "count": len(rest), "of": schema.Noun(len(rest), "task")}, template.HTML(list("", rest))); err == nil {
-		out += string(body)
+	body := list("", rest[:min(len(rest), restShown)])
+	if more := len(rest) - restShown; more > 0 {
+		body += fmt.Sprintf(`<p class="sw-muted">%d more in <a class="sw-link" href="/t/task">Tasks</a>.</p>`, more)
+	}
+	if folded, err := s.app.Registry.RenderSlot("disclosure", map[string]any{"label": "The rest", "count": len(rest), "of": schema.Noun(len(rest), "task")}, template.HTML(body)); err == nil {
+		out += string(folded)
 	}
 	return out
 }
