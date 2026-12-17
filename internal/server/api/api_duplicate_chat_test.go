@@ -4,70 +4,60 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/tristanlawrenceguy/sameway/internal/store"
 )
 
-// CanvasWithSeededChatPreventsDuplicate checks that when an agent creates a
-// canvas via POST /api/canvas (which seeds one system-created chat block), then
-// adds another chat block via POST /api/block, the existing seeded block is
-// returned instead of creating a duplicate. Acceptance items 2 and 4: only one
-// chat block appears on the canvas page, no duplicate IDs or landmarks.
-func TestCanvasWithSeededChatPreventsDuplicate(t *testing.T) {
+// An agent that adds a conversation to a tab that has one, Home or a new
+// tab, alone or in a list, is told so with the block that is there, and
+// nothing is written: the page keeps its one Assistant. The rule itself
+// is the records' (records/block_rules.go); this is what an agent hears.
+func TestAgentAddingASecondConversationIsTold(t *testing.T) {
 	t.Parallel()
-	_, h := newApp(t)
-
-	// Create a canvas via API — seeds a system chat block.
+	a, h := newApp(t)
+	get(t, h, "/") // Home opened: it has its conversation
 	var tab struct{ ID string }
 	decode(t, postJSON(t, h, http.MethodPost, "/api/canvas", map[string]any{"name": "Novel"}), &tab)
+	before, _ := a.Store.List("block", store.ListOptions{})
 
-	// Verify exactly one block (the seeded system chat block).
-	var blocksAfterCreate struct {
-		Records []struct {
-			Fields map[string]any `json:"fields"`
+	for _, canvas := range []string{"", tab.ID} {
+		chat := map[string]any{"component": "chat", "canvas": canvas}
+		one := postJSON(t, h, http.MethodPost, "/api/block", chat)
+		list := postJSON(t, h, http.MethodPost, "/api/block", []any{
+			map[string]any{"component": "heading", "props": map[string]any{"text": "Chapters"}, "canvas": canvas}, chat})
+		if one.Code != http.StatusUnprocessableEntity || list.Code != http.StatusUnprocessableEntity {
+			t.Errorf("canvas %q: refused as invalid: %d %d", canvas, one.Code, list.Code)
+		}
+		if !strings.Contains(one.Body.String(), "already has its conversation, block ") || !strings.Contains(list.Body.String(), "[1].component") {
+			t.Errorf("canvas %q: says which block is there, and in a list which one was refused:\n%s\n%s", canvas, one.Body, list.Body)
 		}
 	}
-	decode(t, get(t, h, "/api/block?canvas="+tab.ID), &blocksAfterCreate)
-	if len(blocksAfterCreate.Records) != 1 {
-		t.Fatalf("canvas should have exactly one block after creation; got %d", len(blocksAfterCreate.Records))
+	if after, _ := a.Store.List("block", store.ListOptions{}); len(after) != len(before) {
+		t.Errorf("nothing written, the heading beside the refused one neither: %d blocks, were %d", len(after), len(before))
 	}
-
-	// POST /api/block with component=chat on that canvas — the guard should
-	// fire and return the existing seeded block instead of creating a duplicate.
-	resp := postJSON(t, h, http.MethodPost, "/api/block", map[string]any{
-		"component": "chat",
-		"canvas":    tab.ID,
-	})
-
-	if resp.Code != http.StatusCreated {
-		t.Fatalf("expected status 201; got %d: %s", resp.Code, strings.TrimSpace(resp.Body.String()))
-	}
-
-	var body struct {
-		ID string `json:"id"`
-	}
-	decode(t, resp, &body)
-	if body.ID == "" {
-		t.Fatal("response should contain an ID for the existing block")
-	}
-
-	// GET blocks for the canvas — confirm exactly one exists.
-	var list struct {
-		Records []struct {
-			Fields map[string]any `json:"fields"`
-		}
-	}
-	decode(t, get(t, h, "/api/block?canvas="+tab.ID), &list)
-	if len(list.Records) != 1 {
-		t.Fatalf("canvas should still have exactly one block; got %d", len(list.Records))
-	}
-
-	// The page should contain exactly one chat block (no duplicate IDs or landmarks).
 	page := get(t, h, "/c/"+tab.ID).Body.String()
-	if strings.Count(page, `data-block-component="chat"`) != 1 {
-		t.Errorf("canvas page should have exactly one data-block-component=\"chat\"; found %d", strings.Count(page, `data-block-component="chat"`))
+	if n := strings.Count(page, `data-block-component="chat"`); n != 1 {
+		t.Errorf("the tab shows one conversation: %d", n)
 	}
+}
 
-	// Exactly one "Assistant" landmark for screen readers.
-	if strings.Count(page, "aria-label=\"Assistant\"") != 1 {
-		t.Errorf("canvas page should have exactly one Assistant landmark; found %d", strings.Count(page, "aria-label=\"Assistant\""))
+// Props sent as text holding an object are read and checked as the
+// object; text that holds none is refused for what it is, not as props
+// that are missing.
+func TestBlockPropsSentAsText(t *testing.T) {
+	t.Parallel()
+	a, h := newApp(t)
+	var made struct{ ID string }
+	decode(t, postJSON(t, h, http.MethodPost, "/api/block", map[string]any{"component": "link", "props": `{"href": "/t/task", "label": "Tasks"}`}), &made)
+	rec, err := a.Store.Get("block", made.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if props, _ := rec.Fields["props"].(map[string]any); props["label"] != "Tasks" {
+		t.Errorf("kept as an object: %#v", rec.Fields["props"])
+	}
+	res := postJSON(t, h, http.MethodPost, "/api/block", map[string]any{"component": "search", "props": 5})
+	if res.Code != http.StatusUnprocessableEntity || !strings.Contains(res.Body.String(), "props: must be an object") {
+		t.Errorf("a number is refused, and why is said: %d %s", res.Code, res.Body)
 	}
 }
