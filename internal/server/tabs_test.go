@@ -17,14 +17,14 @@ import (
 func TestTabsAreSeparateCanvases(t *testing.T) {
 	t.Parallel()
 	a, h := newApp(t)
-	if page := get(t, h, "/").Body.String(); strings.Contains(page, `aria-label="Canvases"`) {
+	if page := get(t, h, "/").Body.String(); strings.Contains(page, `aria-label="Tabs"`) {
 		t.Error("with only Home there is no tab bar to show")
 	}
 	var garden struct{ ID string }
 	decode(t, postJSON(t, h, http.MethodPost, "/api/canvas", map[string]any{"name": "Garden"}), &garden)
 
 	home := parse(t, get(t, h, "/"))
-	tabs := home.WithAttr("aria-label", "Canvases")
+	tabs := home.WithAttr("aria-label", "Tabs")
 	if len(tabs) != 1 {
 		t.Fatalf("with two canvases the page should carry one tab bar, got %d", len(tabs))
 	}

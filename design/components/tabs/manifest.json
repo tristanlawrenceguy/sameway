@@ -1,15 +1,15 @@
 {
   "name": "tabs",
-  "version": "1.0.0",
-  "description": "A row of places at the same level, such as the canvases, one of them the page a person is on. Each is a link, so it needs no script.",
+  "version": "1.1.0",
+  "description": "One row of places at the same level, such as the tabs, one of them the page a person is on. Each is a link, so it works without a script; more than fit scroll sideways.",
   "icon": "▭",
-  "use": { "when": "a few sibling pages a person moves between, such as canvases.", "not": "showing and hiding parts of one page, or the main navigation.", "with": "a bar only once there is a second place; one tab says nothing." },
+  "use": { "when": "sibling pages a person moves between, such as the tabs.", "not": "showing and hiding parts of one page, or the main navigation.", "with": "a bar only once there is a second place; one tab says nothing." },
   "props": {
     "type": "object",
     "additionalProperties": false,
     "required": ["label", "items"],
     "properties": {
-      "label": { "type": "string", "minLength": 1, "description": "Names the navigation landmark, such as Canvases." },
+      "label": { "type": "string", "minLength": 1, "description": "Names the navigation landmark, in the word the pages are called by, such as Tabs." },
       "items": {
         "type": "array",
         "minItems": 2,
@@ -28,9 +28,9 @@
   },
   "a11y": {
     "role": "navigation holding a list of links, the current one aria-current=page",
-    "keyboard": [{ "key": "Tab", "does": "reaches each tab in turn" }, { "key": "Enter", "does": "goes to that page" }],
+    "keyboard": [{ "key": "Tab", "does": "reaches each tab in turn, the row moving to show it whole" }, { "key": "Enter", "does": "goes to that page" }],
     "states": ["aria-current"],
-    "wcag": { "target": "AAA", "notes": "Links in a named navigation rather than an ARIA tablist: each goes to a page, which is what a link is for, and needs no arrow-key script (4.1.2). The current one is marked with aria-current and in weight and an underline, not colour alone (1.4.1). Each reaches a 44px target (2.5.5)." }
+    "wcag": { "target": "AAA", "notes": "Links in a named navigation rather than an ARIA tablist: each goes to a page, which is what a link is for, and needs no arrow-key script (4.1.2). The current one is marked with aria-current and in weight and an underline, not colour alone (1.4.1). Each reaches a 44px target (2.5.5). The row scrolls sideways alone, so the page never does (1.4.10), and its focus ring is drawn inside the tab, where the row does not cut it (2.4.13)." }
   },
   "machine": {
     "selector": "[data-component=\"tabs\"]",
@@ -38,7 +38,8 @@
     "operate": "Follow a link to go to that place."
   },
   "examples": [
-    { "name": "default", "props": { "label": "Canvases", "items": [{ "href": "/", "label": "Home", "current": true }, { "href": "/c/garden", "label": "Garden" }, { "href": "/c/money", "label": "Money" }] }, "file": "examples/default.html" },
-    { "name": "long", "props": { "label": "Canvases", "items": [{ "href": "/", "label": "Home" }, { "href": "/c/move", "label": "Everything for the house move in March…", "current": true }, { "href": "/c/word", "label": "Supercalifragilisticexpialidocious-and-then-some-more-letters" }] }, "file": "examples/long.html" }
+    { "name": "default", "props": { "label": "Tabs", "items": [{ "href": "/", "label": "Home", "current": true }, { "href": "/c/garden", "label": "Garden" }, { "href": "/c/money", "label": "Money" }] }, "file": "examples/default.html" },
+    { "name": "long", "props": { "label": "Tabs", "items": [{ "href": "/", "label": "Home" }, { "href": "/c/move", "label": "Everything for the house move in March…", "current": true }, { "href": "/c/word", "label": "Supercalifragilisticexpialidocious-and-then-some-more-letters" }] }, "file": "examples/long.html" },
+    { "name": "many", "props": { "label": "Tabs", "items": [{ "href": "/", "label": "Home" }, { "href": "/c/garden", "label": "Garden" }, { "href": "/c/money", "label": "Money" }, { "href": "/c/holiday", "label": "Holiday in Portugal" }, { "href": "/c/party", "label": "Birthday party" }, { "href": "/c/car", "label": "Car" }, { "href": "/c/reading", "label": "Reading list" }, { "href": "/c/school", "label": "School this week" }, { "href": "/c/football", "label": "Football club" }, { "href": "/c/recipes", "label": "Recipes", "current": true }, { "href": "/c/berlin", "label": "Work trip to Berlin" }, { "href": "/c/presents", "label": "Christmas presents" }, { "href": "/c/health", "label": "Health" }, { "href": "/c/homework", "label": "Homework" }] }, "file": "examples/many.html" }
   ]
 }
