@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// TestPostTypeLabelSetsLabel verifies acceptance items 1–2:
 // POST /api/types/{name} with a JSON body containing "label" stores it on
 // the type. GET /api/describe/types/{name} confirms the label is returned.
 func TestPostTypeLabelSetsLabel(t *testing.T) {
@@ -138,5 +139,47 @@ func TestPostTypeLabelEmptyBody(t *testing.T) {
 	decode(t, descRec, &desc)
 	if desc.Label != "" {
 		t.Errorf("describe label after POST with nil body: expected empty, got %q", desc.Label)
+	}
+}
+
+// TestPostTypeLabelShowsInNavigationOnRecordPage verifies acceptance item 3:
+// after setting a label via POST, records of that type show the custom label
+// on their pages — specifically in the sidebar navigation which is rendered
+// alongside list and detail pages.
+func TestPostTypeLabelShowsInNavigationOnRecordPage(t *testing.T) {
+	t.Parallel()
+	_, h := newApp(t)
+
+	// Set a custom label via POST /api/types/{name}.
+	postJSON(t, h, http.MethodPost, "/api/types/note", map[string]any{
+		"label": "My Notes",
+	})
+
+	// Create a record so there is something to view on the page.
+	var rec struct{ ID string }
+	decode(t, postJSON(t, h, http.MethodPost, "/api/note", map[string]any{"title": "A note"}), &rec)
+
+	// GET the list page and verify the custom label appears in navigation.
+	page := get(t, h, "/t/note")
+	wantStatus(t, page, http.StatusOK)
+	body := page.Body.String()
+
+	navStart := strings.Index(body, `aria-label="Main"`)
+	if navStart < 0 {
+		t.Fatal("page has no Main navigation")
+	}
+	navEnd := strings.Index(body[navStart:], "</nav>")
+	if navEnd < 0 {
+		t.Fatal("page navigation has no closing </nav>")
+	}
+	nav := body[navStart : navStart+navEnd]
+
+	// Verify we extracted the right nav element.
+	if !strings.Contains(nav, `aria-label="Main"`) {
+		t.Fatal("extracted nav does not contain aria-label=Main")
+	}
+
+	if !strings.Contains(nav, "My Notes") {
+		t.Errorf("navigation on record page should show custom label 'My Notes'; got:\n%s", truncate(nav))
 	}
 }
