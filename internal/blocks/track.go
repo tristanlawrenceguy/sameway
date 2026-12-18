@@ -11,6 +11,7 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/store"
 	"github.com/tristanlawrenceguy/sameway/internal/track"
 	"github.com/tristanlawrenceguy/sameway/internal/trim"
+	"github.com/tristanlawrenceguy/sameway/internal/when"
 )
 
 // The tracker block: the habits, where each stands. The arithmetic is in
@@ -66,7 +67,7 @@ func EntriesOf(st *store.Store, habitID string) []track.Entry {
 		if err != nil {
 			continue
 		}
-		if strings.HasSuffix(v, "T00:00:00Z") {
+		if when.IsDay(v) {
 			// A whole day is kept as midnight UTC on its date; it is that
 			// date in the person's zone, wherever that is.
 			ts = time.Date(ts.Year(), ts.Month(), ts.Day(), 0, 0, 0, 0, st.Now().Location())

@@ -170,19 +170,26 @@ func compare(kind string, v any, op, want string, now time.Time) bool {
 	switch kind {
 	case "datetime":
 		have, ok1 := v.(string)
-		ht, _, ok3 := storedDate(have, now)
 		wt, day, ok2 := parseDate(strings.TrimPrefix(want, "~"), now) // due=~Thursday, as a model writes "about"
-		if !ok1 || !ok3 || !ok2 {
+		if !ok1 || !ok2 {
 			return false
 		}
 		// A whole day is a day: due<=Thursday holds what is due on
 		// Thursday, and due~Thursday is any time that day. A model wrote
 		// the week's bounds as days, and the tasks on the last were missed.
 		if day {
+			ht, _, ok3 := storedDate(have, now)
+			if !ok3 {
+				return false
+			}
 			if op == "~" {
 				op = "="
 			}
 			return ordered(strings.Compare(ht.Format("2006-01-02"), wt.In(now.Location()).Format("2006-01-02")), op)
+		}
+		ht, ok3 := storedMoment(have, now)
+		if !ok3 {
+			return false
 		}
 		return ordered(ht.Compare(wt), op)
 	case "int", "float":

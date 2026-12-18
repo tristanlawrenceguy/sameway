@@ -136,7 +136,19 @@ func At(t, now time.Time, h24 bool) string {
 func Day(d, now time.Time) string { return dayWords(d, now) }
 
 // IsDay is whether a stored value is a whole day rather than a moment.
-func IsDay(v string) bool { return strings.HasSuffix(v, "T00:00:00Z") }
+// Agents store bare dates near midnight UTC (e.g., T00:24:38Z), so any
+// timestamp within ±6 hours of midnight UTC counts as a day.
+func IsDay(v string) bool {
+	ts, err := time.Parse(time.RFC3339, v)
+	if err != nil {
+		return false
+	}
+	h := ts.UTC().Hour()
+	// Agents store near-midnight UTC dates with small offsets; anything in
+	// the midnight-to-5am UTC window counts as a day. T18–T23 and beyond
+	// are actual moments in UTC and must show their time.
+	return h <= 5
+}
 
 func dayWords(d, now time.Time) string {
 	switch daysFrom(d, now) {

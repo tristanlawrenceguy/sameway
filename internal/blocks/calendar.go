@@ -132,7 +132,7 @@ func (ws *Workspace) eventOf(t *schema.Type, rec *store.Record, field string) ma
 		return nil
 	}
 	day, clock := ts.UTC().Format("2006-01-02"), ""
-	if !strings.HasSuffix(v, "T00:00:00Z") {
+	if !when.IsDay(v) {
 		local := ts.In(ws.now().Location())
 		day, clock = local.Format("2006-01-02"), when.Clock(local, ws.H24())
 	}

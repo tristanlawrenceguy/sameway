@@ -12,6 +12,7 @@ import (
 
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
 	"github.com/tristanlawrenceguy/sameway/internal/store"
+	"github.com/tristanlawrenceguy/sameway/internal/when"
 )
 
 // Write takes records of a type out in a format.
@@ -208,7 +209,7 @@ func icsTime(v string) string {
 		}
 		return ":" + v
 	}
-	if strings.HasSuffix(v, "T00:00:00Z") {
+	if when.IsDay(v) {
 		return ";VALUE=DATE:" + t.UTC().Format("20060102")
 	}
 	return ":" + t.UTC().Format("20060102T150405Z")
