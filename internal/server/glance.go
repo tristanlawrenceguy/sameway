@@ -35,7 +35,7 @@ func (s *Server) glanceHTML(facts []records.Fact, chips bool, boxed string) stri
 			parts = append(parts, string(s.component("badge", map[string]any{"label": f.Text, "tone": f.Tone})))
 		}
 	}
-	return strings.Join(parts, " ")
+	return strings.Join(parts, " · ")
 }
 
 // headFields are the fields a record's page already says above its list
