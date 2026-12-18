@@ -75,12 +75,20 @@ func (s *Service) reviewPage(w http.ResponseWriter, r *http.Request) {
 	done, overdue, ahead := s.reviewTasks(now)
 	esc := template.HTMLEscapeString
 	var b strings.Builder
-	list := func(items []reviewTask, actions bool) {
+	list := func(items []reviewTask, actions bool, overdue bool) {
 		b.WriteString(`<ul class="sw-plain sw-rows">`)
 		for _, it := range items {
 			// A row as a list's row is: the title, its day at the right,
 			// then the presses, which wrap under it on a narrow screen.
-			b.WriteString(`<li class="sw-row"><span class="sw-row__title"><a class="sw-row__link" href="/t/task/` + it.ID + `">` + esc(it.Title) + `</a></span>`)
+			rowClass := "sw-row"
+			if overdue {
+				rowClass = "sw-row--overdue"
+			}
+			overdueLabel := ""
+			if overdue {
+				overdueLabel = `<span class="sw-visually-hidden">, overdue</span>`
+			}
+			b.WriteString(`<li class="` + rowClass + `"><span class="sw-row__title"><a class="sw-row__link" href="/t/task/` + it.ID + `">` + esc(it.Title) + `</a>` + overdueLabel + `</span>`)
 			if it.When != "" {
 				b.WriteString(` <span class="sw-row__meta">` + web.Time("", it.At.Format("2006-01-02"), "", template.HTML(esc(it.When))) + `</span>`) // a space, or a reader says the title and the day as one word
 			}
@@ -99,11 +107,11 @@ func (s *Service) reviewPage(w http.ResponseWriter, r *http.Request) {
 	if len(done) == 0 {
 		b.WriteString(`<p class="sw-muted">Nothing ticked off this week yet.</p>`)
 	} else {
-		list(done, false)
+		list(done, false, false)
 	}
 	if len(overdue) > 0 {
 		b.WriteString(`<h2>Overdue</h2><p>Their day has passed. Move each to next week, clear its date to keep it for later, or say it is done.</p>`)
-		list(overdue, true)
+		list(overdue, true, true)
 	}
 	if habits := blocks.Resolve(s.app.Blocks, blocks.TrackerComponent, map[string]any{"label": "Habits", "level": 2}, blocks.Place{}); hasHabits(habits) {
 		b.WriteString(string(s.Component(blocks.TrackerComponent, habits)))
@@ -112,7 +120,7 @@ func (s *Service) reviewPage(w http.ResponseWriter, r *http.Request) {
 	if len(ahead) == 0 {
 		b.WriteString(`<p class="sw-muted">No tasks are due in the next seven days.</p>`)
 	} else {
-		list(ahead, false)
+		list(ahead, false, false)
 	}
 	b.WriteString(string(s.reviewCalendar(now)))
 	b.WriteString(`<h2>Plan next week</h2><p>The assistant can go through it with you: what went well, what got in the way, and what matters next.</p>`)

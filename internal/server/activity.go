@@ -274,7 +274,7 @@ func showingParagraph(s string) string {
 // baseFile serves an individual file from design/base/.
 func (s *Server) baseFile(w http.ResponseWriter, r *http.Request) {
 	file := r.PathValue("file")
-	if !strings.HasSuffix(file, ".js") {
+	if !strings.HasSuffix(file, ".js") && !strings.HasSuffix(file, ".css") {
 		http.NotFound(w, r)
 		return
 	}
@@ -283,7 +283,11 @@ func (s *Server) baseFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	ctype := "text/javascript; charset=utf-8"
+	if strings.HasSuffix(file, ".css") {
+		ctype = "text/css; charset=utf-8"
+	}
+	w.Header().Set("Content-Type", ctype)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Write(data)
 }

@@ -32,3 +32,6 @@
 /* What can be done to it, under what it says, above the press-anywhere. */
 .sw-card__actions { display: flex; flex-wrap: wrap; gap: var(--sw-space-2); align-items: end; margin: var(--sw-space-2) 0 0; position: relative; z-index: 1; }
 .sw-card .sw-fields { margin-top: var(--sw-space-2); }
+/* Overdue cards get red text and strikethrough for visual distinction. */
+.sw-overdue { border-color: var(--sw-color-danger-soft) !important; }
+.sw-overdue .sw-card__title a { color: var(--sw-color-danger) !important; text-decoration: line-through; font-weight: 600; }
