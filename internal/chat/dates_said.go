@@ -132,7 +132,7 @@ func timeLost(t *schema.Type, given map[string]any, was, now *store.Record, loc 
 		before, _ := was.Fields[f.Name].(string)
 		after, _ := now.Fields[f.Name].(string)
 		old, err := time.Parse(time.RFC3339, before)
-		if err != nil || strings.HasSuffix(before, "T00:00:00Z") || !strings.HasSuffix(after, "T00:00:00Z") {
+		if err != nil || when.IsDay(before) || !when.IsDay(after) {
 			continue
 		}
 		lost = append(lost, fmt.Sprintf("%s was at %s and is now the whole day", f.Name, old.In(loc).Format("15:04")))

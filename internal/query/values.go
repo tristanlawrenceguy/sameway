@@ -112,3 +112,13 @@ func parseDate(s string, now time.Time) (t time.Time, day bool, ok bool) {
 func storedDate(s string, now time.Time) (t time.Time, day bool, ok bool) {
 	return when.Stored(s, now)
 }
+
+// storedMoment reads a record's value as an instant in the reader's zone,
+// preserving the exact RFC3339 time even if IsDay says it's a whole day.
+func storedMoment(s string, now time.Time) (t time.Time, ok bool) {
+	ts, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return ts.In(now.Location()), true
+}

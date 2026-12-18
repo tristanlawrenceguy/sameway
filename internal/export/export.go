@@ -9,7 +9,6 @@ package export
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
@@ -132,7 +131,7 @@ func Day(v string, loc *time.Location) string {
 	if err != nil {
 		return v
 	}
-	if strings.HasSuffix(v, "T00:00:00Z") {
+	if when.IsDay(v) {
 		return t.UTC().Format("2006-01-02")
 	}
 	return t.In(loc).Format("2006-01-02 15:04")

@@ -2,7 +2,6 @@ package blocks
 
 import (
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/query"
@@ -106,7 +105,7 @@ func (w *Workspace) onToday(now time.Time) []coming {
 			}
 			item := map[string]any{"title": records.Name(w.Store, t, rec), "href": relate.Page(t.Name, rec.ID), "kind": "event", "time": "All day"}
 			at := start
-			if strings.HasSuffix(v, "T00:00:00Z") {
+			if when.IsDay(v) {
 				if ts.UTC().Format("2006-01-02") != day {
 					continue
 				}

@@ -1,7 +1,6 @@
 package when
 
 import (
-	"strings"
 	"time"
 )
 
@@ -54,7 +53,7 @@ func Pin(repeat, v string, loc *time.Location) string {
 	if !ok || err != nil || len(r.days) > 0 || r.monthDay != 0 {
 		return repeat
 	}
-	if !strings.HasSuffix(v, "T00:00:00Z") {
+	if !IsDay(v) {
 		ts = ts.In(loc)
 	}
 	switch r.freq {
@@ -76,7 +75,7 @@ func Pin(repeat, v string, loc *time.Location) string {
 func KeepTime(repeat, v string, loc *time.Location) string {
 	r, ok := stored(repeat)
 	ts, err := time.Parse(time.RFC3339, v)
-	if !ok || err != nil || r.clock >= 0 || strings.HasSuffix(v, "T00:00:00Z") {
+	if !ok || err != nil || r.clock >= 0 || IsDay(v) {
 		return repeat
 	}
 	ts = ts.In(loc)
@@ -102,7 +101,7 @@ func start(v string, now time.Time) (time.Time, *time.Location, bool) {
 	if err != nil {
 		return today(now, time.UTC, true), time.UTC, true
 	}
-	if strings.HasSuffix(v, "T00:00:00Z") {
+	if IsDay(v) {
 		return ts.UTC(), time.UTC, true
 	}
 	return ts.In(now.Location()), now.Location(), false
