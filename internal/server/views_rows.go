@@ -25,6 +25,19 @@ import (
 // groupOrder is the order the groups come in; empty ones are left out.
 var groupOrder = []string{"Overdue", "Today", "This week", "Later", "Earlier", "No date", "Done"}
 
+// dayValue returns the effective day string for a record, falling back to
+// CreatedAt when the typed field is empty so records with real dates still
+// appear in their chronological section rather than under "No date".
+func dayValue(rec *store.Record, dated string) string {
+	if v, _ := rec.Fields[dated].(string); v != "" {
+		return v
+	}
+	if !rec.CreatedAt.IsZero() {
+		return rec.CreatedAt.UTC().Format(time.RFC3339Nano)
+	}
+	return ""
+}
+
 func (s *Server) rows(t *schema.Type, recs []*store.Record, now time.Time) string {
 	dated := t.DayField()
 	var b strings.Builder
@@ -116,7 +129,7 @@ func whenGroup(t *schema.Type, rec *store.Record, dated string, now time.Time) s
 			return "Done"
 		}
 	}
-	v, _ := rec.Fields[dated].(string)
+	v := dayValue(rec, dated)
 	day, _, ok := when.Stored(v, now) // a whole day its date, a moment in the person's zone
 	if v == "" || !ok {
 		return "No date"
@@ -139,8 +152,8 @@ func whenGroup(t *schema.Type, rec *store.Record, dated string, now time.Time) s
 // latestFirst orders records by their day, the latest first.
 func latestFirst(recs []*store.Record, dated string) {
 	sort.SliceStable(recs, func(i, j int) bool {
-		a, _ := recs[i].Fields[dated].(string)
-		b, _ := recs[j].Fields[dated].(string)
+		a := dayValue(recs[i], dated)
+		b := dayValue(recs[j], dated)
 		return a > b
 	})
 }
