@@ -124,15 +124,11 @@ func (s *Server) facts(t *schema.Type, rec *store.Record, o factOpts) string {
 		read = f.ReadOnly
 	}
 	if !said && (o.Made || !t.HasDay() || read) {
-<<<<<<< HEAD
-		out = strings.TrimSpace(out + " · " + s.whenMade(rec, o))
-=======
 		if out == "" {
 			out = s.whenMade(rec, o)
 		} else {
 			out = out + " · " + s.whenMade(rec, o)
 		}
->>>>>>> origin/main
 	}
 	return out
 }
