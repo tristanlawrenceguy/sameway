@@ -99,6 +99,11 @@ ol.sw-plain, ul.sw-plain { list-style: none; list-style-type: ""; margin: 0; pad
 .sw-row__link:hover { text-decoration: underline; text-underline-offset: 0.18em; }
 .sw-row--done .sw-row__link { color: var(--sw-color-fg-muted); text-decoration: line-through; }
 .sw-row--done .sw-row__link:hover { text-decoration: line-through underline; }
+.sw-row--overdue { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sw-space-1) var(--sw-space-3); min-height: 2.75rem; padding: var(--sw-space-1) var(--sw-space-2); border-radius: var(--sw-radius-md); transition: background var(--sw-motion-fast) var(--sw-motion-ease); }
+.sw-row--overdue:hover { background: var(--sw-color-bg-muted); }
+.sw-row--overdue .sw-mark { min-height: 0; }
+.sw-row--overdue .sw-row__link { color: var(--sw-color-danger); text-decoration: line-through; font-weight: 600; }
+.sw-row--overdue .sw-row__link:hover { text-decoration: line-through underline; }
 .sw-row__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sw-space-2); margin: 0 0 0 auto; min-width: 0; color: var(--sw-color-fg-muted); font-size: var(--sw-size-text-sm); }
 /* Each fact keeps to one line; a long one, such as a project's name, wraps
    in its own space, and on a narrow screen the facts go under the title
