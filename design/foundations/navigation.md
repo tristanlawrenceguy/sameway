@@ -48,8 +48,18 @@ page. It is built in `internal/server/nav_nest.go` and
   Left, labelled in words and always in view, the way vertical
   navigation is easiest to scan ([NN/g, vertical navigation](https://www.nngroup.com/articles/vertical-nav/)).
 - **Named as its page is.** A list is "Notes" in the sidebar, as its
-  page is headed and as Today and Search beside it are written; a name
-  the person gave a list stays as they wrote it.
+  page is headed and as Today and Search beside it are written. The rule
+  is one (`listName`, `internal/server/nav_nest.go`): a list's name
+  standing alone as a label has a capital, in the sidebar, on a
+  published site's front page and as a list's name to a screen reader; inside a sentence or after a count it is small, "0
+  notes", "No notes yet", and after a search result's title, "Call
+  plumber — tasks". Every design system looked at gives a
+  navigation item an initial capital and none all lower case; a screen
+  reader says the two alike, and an agent matching a name exactly finds
+  the link and the heading it leads to written the same. A name the
+  person gave a list stays as they wrote it in the sidebar; its heading
+  still makes it a plural with a capital, which is older than this rule
+  and not yet brought to it. An API's `type_label` is as it was.
 - **A row that runs on says so.** On a narrow screen the links run in
   one row and scroll sideways; a soft shade at the edge there is more
   past, gone at the row's end, is the sign of it. A word cut in half at

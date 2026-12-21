@@ -24,6 +24,13 @@ func (s *Server) canvasBlocks() []*store.Record {
 // regions sorts blocks into the five places on the page.
 type regions struct{ main, left, right, header, footer []*store.Record }
 
+// inBar says a block sits in the header or the footer bar, a row with
+// little room, not in a column of the page.
+func inBar(blk *store.Record) bool {
+	region := str(blk.Fields["region"], "main")
+	return region == "header" || region == "footer"
+}
+
 func split(blocks []*store.Record) regions {
 	var r regions
 	for _, blk := range blocks {

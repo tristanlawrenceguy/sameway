@@ -140,6 +140,15 @@ ol.sw-plain, ul.sw-plain { list-style: none; list-style-type: ""; margin: 0; pad
    an empty band across a phone's header. */
 .sw-canvas--strip > .sw-block { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sw-space-1); }
 .sw-canvas--strip > .sw-block > :not(.sw-bar) { flex: 1 1 auto; min-width: 0; }
+/* On a narrow screen a block in the bar along the top keeps to one line:
+   its one control, Expand, sits at the end of it, where a row of its own
+   was a fifth of a phone's header. The sidebar on a wide screen is too
+   narrow for that, and so is a screen under 360 pixels, where the search
+   box would be left a few letters wide: there the control keeps its row. */
+@media (min-width: 22.5rem) and (max-width: 63.99rem) {
+  .sw-strip--header .sw-canvas--strip > .sw-block { flex-wrap: nowrap; }
+  .sw-strip--header .sw-canvas--strip > .sw-block > .sw-bar { flex: none; }
+}
 
 /* Sizes: full is the whole thing; compact is the same in less room; icon
    is a glyph with the block's name, opening the whole thing on its own

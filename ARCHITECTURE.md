@@ -300,6 +300,23 @@ person's alone, and whether the internet may read it when what it shows is
 published. The mux, the access check, the page actions' parity with the
 assistant and `Server.Public` all read it.
 
+A feature leaves `internal/server` for a package of its own (`media`,
+`exchange`, `connect`, `channels`, `inbox`, `api`, `agenda`) only when
+all five hold: it can be named for what it provides in one sentence; it
+needs at most a handful of new seams, and none that hands back a server
+internal such as the fleet or the mux; the server calls into it only
+through routes, jobs and one or two named methods; it owns its page
+rather than being a section of one the server composes; and it is at
+least about the size of channels (some 700 lines). Payments (67 lines),
+cloud backup and sync (their handlers answer on the Workspaces page),
+phone pairing (called from eleven other files) and the pages themselves
+fail it and stay; home devices is the one that could go, if that part
+grows. A split shortens neither the build nor the tests, every feature's
+tests link the whole server, so it is made for what it makes plain, not
+for speed. Go's own guidance sets no size for a package, and Google's
+warns that interfaces brought in to break a cycle are a sign of packages
+cut wrong.
+
 ## 5. How agents use it
 
 - **CLI**: every command supports `--json`. `sameway describe` prints schema and

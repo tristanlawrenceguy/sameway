@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/tristanlawrenceguy/sameway/internal/blocks"
 	"github.com/tristanlawrenceguy/sameway/internal/relate"
 	"github.com/tristanlawrenceguy/sameway/internal/render"
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
@@ -27,14 +28,20 @@ func (s *Server) navList(r *http.Request, t *schema.Type) render.NavItem {
 	href := "/t/" + t.Name
 	sub, here := s.nested(r, t)
 	in := !here && strings.HasPrefix(r.URL.Path, href+"/")
-	// A list is named in the sidebar as its page is headed, Notes, beside
-	// Today and Search; a name the person gave it stays as they wrote it.
-	label := t.NavLabel()
-	if t.Label == "" {
-		label = upperFirst(label)
-	}
-	link := s.part(ui.Link{Href: href, Label: label, Current: r.URL.Path == href, Within: in})
+	// Named as its page is headed, Notes, beside Today and Search (listName).
+	link := s.part(ui.Link{Href: href, Label: listName(t), Current: r.URL.Path == href, Within: in})
 	return render.NavItem{HTML: link, Dot: s.dotOf(t.Name), Sub: sub}
+}
+
+// listName is a list's name standing alone as a label: in the sidebar,
+// on a published site's front page. It is written as its page is headed,
+// Notes; a name the person gave it stays as they wrote it. Inside a
+// sentence, after a count or after a title it stays small: 0 notes.
+func listName(t *schema.Type) string {
+	if t.Label != "" {
+		return t.Label
+	}
+	return blocks.Capitalize(t.NavLabel())
 }
 
 // nested is a list's own records, each a link under the list's item in
