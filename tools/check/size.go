@@ -27,7 +27,7 @@ var sizeNames = []string{"_more", "_extra", "_helpers"}
 
 var sourceExt = map[string]bool{".go": true, ".css": true, ".html": true, ".js": true, ".mjs": true, ".json": true, ".yaml": true}
 
-var skipDirs = map[string]bool{".git": true, "node_modules": true, "bin": true, "dist": true}
+var skipDirs = map[string]bool{".git": true, "node_modules": true, "bin": true, "dist": true, "build": true, ".gradle": true} // build and .gradle: what building the Android app leaves (android/)
 
 // report is what a check found: notes and warnings are printed, problems fail.
 type report struct {
