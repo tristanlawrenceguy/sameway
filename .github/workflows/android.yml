@@ -2,8 +2,8 @@ name: android
 
 # Sameway as an Android app (android/README.md), built on each change to
 # main that could change it and whenever asked, and kept as a download on
-# the run. Not on every pull request: it compiles Sameway twice more, for
-# phones and for the emulator.
+# the run. Not on every pull request: it compiles Sameway once more, for
+# phones.
 on:
   push:
     branches: [main]

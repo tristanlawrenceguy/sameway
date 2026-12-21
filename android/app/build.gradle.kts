@@ -19,8 +19,10 @@ android {
         versionCode = ((project.findProperty("samewayVersionCode") as String?) ?: "1").toInt()
         versionName = samewayVersion
         ndk {
-            // The phones and tablets sold (arm64) and the emulator on a PC (x86_64).
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // The phones and tablets sold, and the emulator on an Apple
+            // silicon Mac. Go builds for arm64 without the Android NDK;
+            // for a PC's emulator (x86_64) it would need it.
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -48,10 +50,10 @@ android {
     sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("engine"))
 }
 
-// Sameway itself, built by Go for each kind of processor, without
+// Sameway itself, built by Go for the phone's processor, without
 // Tailscale (the phone's own Tailscale app does that) and without cgo,
 // so no Android NDK is needed.
-val abis = mapOf("arm64-v8a" to "arm64", "x86_64" to "amd64")
+val abis = mapOf("arm64-v8a" to "arm64")
 val buildEngine = tasks.register("buildEngine")
 abis.forEach { (abi, goarch) ->
     val one = tasks.register<Exec>("buildEngine_$goarch") {

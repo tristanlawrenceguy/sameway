@@ -26,9 +26,11 @@ make android        # the same as: cd android && ./gradlew assembleDebug
 ```
 
 The app is at `android/app/build/outputs/apk/debug/app-debug.apk`.
-Gradle builds Sameway itself first, for phones (arm64) and for the
-emulator on a PC (x86_64), with `CGO_ENABLED=0` and the `notailscale` tag,
-so no Android NDK is needed.
+Gradle builds Sameway itself first, for phones and tablets (arm64), with
+`CGO_ENABLED=0` and the `notailscale` tag, so no Android NDK is needed.
+That covers every phone sold in years and the emulator on an Apple
+silicon Mac; the emulator on a PC (x86_64) would need the NDK, and is
+not built.
 
 ## How it works
 
@@ -44,9 +46,9 @@ it. To keep a copy, use **Workspaces** in Sameway as on any computer.
 
 ## Not done yet
 
-- **Not run on a phone or an emulator.** The Java compiles against
-  Android 15's classes and Sameway builds for Android, but the first
-  build of the app itself is the workflow's, and nobody has opened it.
+- **Not run on a phone or an emulator.** The app builds (a 16 MB
+  download, 46 MB installed) and holds Sameway for arm64, but nobody
+  has opened it on a device yet.
 - **No release key.** A release for people needs one signing key kept as
   a repository secret, so each version installs over the last.
 - **The microphone and camera are not passed to the pages**, so recording
