@@ -8,6 +8,7 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/devices"
 	"github.com/tristanlawrenceguy/sameway/internal/llm"
 	"github.com/tristanlawrenceguy/sameway/internal/meetfetch"
+	"github.com/tristanlawrenceguy/sameway/internal/notify"
 	"github.com/tristanlawrenceguy/sameway/internal/workspace"
 )
 
@@ -58,6 +59,11 @@ type Options struct {
 	// (App.ConnectDevices); the zero value is the real network. A test
 	// gives its own, so nothing needs a broker.
 	Home devices.Home
+	// Phone says Sameway itself runs on a phone or tablet (the Android
+	// app, android/), not on a computer: no other programs to find or
+	// start, no model on the device, and the pages say this phone. The
+	// command line sets it from what it was built for; a test sets it.
+	Phone bool
 }
 
 // Load opens the workspace at dir. Pass memoryDB to use an in-memory store
@@ -93,4 +99,19 @@ func (a *App) LLMConfig() llm.Config {
 	cfg.Keys = llm.Keys(a.Workspace.Machine.Keys)
 	cfg.KeyCheck = a.opts.KeyCheck
 	return cfg
+}
+
+// filled is the options with what was left out put in: the real ntfy,
+// and the model servers looked for, which on a phone are none.
+func (o Options) filled() Options {
+	if o.Ntfy == "" {
+		o.Ntfy = notify.NtfyServer
+	}
+	if o.LocalModels == nil && o.Phone {
+		o.LocalModels = []llm.Candidate{} // a phone runs no model server to look for
+	}
+	if o.LocalModels == nil {
+		o.LocalModels = llm.DefaultCandidates
+	}
+	return o
 }

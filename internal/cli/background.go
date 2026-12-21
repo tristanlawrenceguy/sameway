@@ -62,7 +62,9 @@ func backgroundJobs(a *app.App, h *server.Server, notes io.Writer) []runner.Job 
 	jobs = append(h.BackgroundJobs(), jobs...)
 	// Kept current: a double-clicked Sameway, or one opened at sign-in,
 	// looks for a new version as serve does.
-	jobs = append(jobs, updateJob(notes, a)...)
+	if !a.Phone() { // on a phone a new version is a new version of the app
+		jobs = append(jobs, updateJob(notes, a)...)
+	}
 	return jobs
 }
 

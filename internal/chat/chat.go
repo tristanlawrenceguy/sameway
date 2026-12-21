@@ -108,6 +108,9 @@ type Service struct {
 	// Needs is what the person has said they need, and Language the
 	// workspace's language; both go into every prompt. Set by the app.
 	Needs, Language string
+	// OnPhone says Sameway itself runs on the person's phone (app.Options):
+	// the assistant is told, and does not put it on a tailnet from there.
+	OnPhone bool
 	// Measured is each block as the person's own browser drew it, for
 	// Layout now; nil where nothing is measured. See measured.go.
 	Measured *Measures

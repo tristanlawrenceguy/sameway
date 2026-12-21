@@ -45,7 +45,9 @@ func (s *Server) helpPage(w http.ResponseWriter, r *http.Request) {
 <p>It can answer your phone number, from <a class="sw-link" href="/calls">Calls</a>.</p>
 
 <p>Links to pay you, through your own Stripe account, from <a class="sw-link" href="/payments">Payments</a>.</p></section>`)
-	b.WriteString(appSection) // app_install.go
+	if !s.app.Phone() {
+		b.WriteString(appSection) // app_install.go: on a phone it is an app already
+	}
 	if records.VisitorOf(r.Context()).Owner() {
 		b.WriteString(s.feedbackSection()) // feedback.go
 		b.WriteString(s.jobsSection())     // jobs_page.go
@@ -77,7 +79,7 @@ func (s *Server) helpPage(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</ul></div>`)
 	}
 	b.WriteString(`</section>`)
-	s.page(w, r, "Help", template.HTML(b.String()), pageOptions{})
+	s.page(w, r, "Help", template.HTML(s.app.Here(b.String())), pageOptions{}) // on a phone, this phone
 }
 
 // helpSet changes one comfort setting, logged so it can be undone.

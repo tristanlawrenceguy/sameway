@@ -41,6 +41,32 @@ not built.
 | `MainActivity.java` | The window: says "Starting Sameway…" in words a screen reader says too, then shows the pages. Text follows the size chosen for the phone, light or dark follows the phone, a link elsewhere opens in the browser, and choosing a file opens the phone's own chooser |
 | `cmd/sameway/android.go`, `internal/resolve` | Go does not find Android's DNS servers on its own; the app passes them in and names are looked up there |
 
+## What is different on a phone
+
+The program knows it was built for a phone (`app.Options.Phone`, set by
+the command line from what it was built for), and says and offers what
+is true there:
+
+- **A model by key only.** The card that connects the assistant offers a
+  key from Anthropic or OpenRouter, and says why a Claude or ChatGPT
+  subscription is not one. Claude Code and Ollama are programs beside
+  Sameway on a computer; a phone has neither. A new workspace starts
+  with no model, not the starter's guess at Ollama.
+- **Help says this phone**, and leaves out the bookmarks bar, the AI
+  apps on a computer, fetching speech-to-text and installing Sameway as
+  an app. Reminders show while Sameway is open, and can go through ntfy
+  as notifications.
+- **The assistant is told where it is.** Asked to put the workspace "on
+  my phone", it says it is there already, and does not try Tailscale,
+  which this build leaves out.
+- **It does not look for a release of itself.** A new version is a new
+  version of the app.
+
+Only what the program itself says on Help and on the model card is
+reworded. Other pages written for a computer (Workspaces, with its
+folders and cloud folder; printers and devices at home) still say this
+computer, and work as far as a phone lets them.
+
 The workspace lives in the app's own storage, so removing the app removes
 it. To keep a copy, use **Workspaces** in Sameway as on any computer.
 

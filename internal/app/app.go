@@ -12,7 +12,6 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/chat"
 	"github.com/tristanlawrenceguy/sameway/internal/content"
 	"github.com/tristanlawrenceguy/sameway/internal/llm"
-	"github.com/tristanlawrenceguy/sameway/internal/notify"
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 	"github.com/tristanlawrenceguy/sameway/internal/render"
 	"github.com/tristanlawrenceguy/sameway/internal/runner"
@@ -54,12 +53,7 @@ func Open(dir string, o Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	if o.Ntfy == "" {
-		o.Ntfy = notify.NtfyServer
-	}
-	if o.LocalModels == nil {
-		o.LocalModels = llm.DefaultCandidates
-	}
+	o = o.filled() // options.go
 	if o.Machine != (workspace.Machine{}) {
 		ws.Machine = o.Machine
 	}
@@ -100,6 +94,7 @@ func Open(dir string, o Options) (*App, error) {
 		HistoryLimit: ws.Config.Chat.HistoryLimit,
 		ExtraPrompt:  ws.Config.Chat.SystemPrompt,
 		Needs:        ws.Config.UI.Needs,
+		OnPhone:      o.Phone,
 		Language:     ws.Config.UI.Language,
 		Measured:     chat.MeasuresIn(st),
 	}
