@@ -1,4 +1,4 @@
-package server
+package channels
 
 import (
 	"context"
@@ -40,12 +40,22 @@ const (
 	telegramKept = 12               // messages of a conversation kept
 )
 
-func (s *Server) bot() (telegram.Bot, bool) {
+func (s *Service) bot() (telegram.Bot, bool) {
 	token := s.keys().Get(telegramKey)
 	return telegram.Bot{Token: token, HTTP: s.app.Automate.HTTP}, token != ""
 }
 
-func (s *Server) telegramPage(w http.ResponseWriter, r *http.Request) {
+// Bot says how Telegram stands, for the list of what is open to the
+// outside: the bot's username, whether one is connected, and whether the
+// owner has linked themselves to it.
+func (s *Service) Bot() (name string, connected, linked bool) {
+	return s.app.Store.Meta(telegramName), s.HasBot(), s.app.Store.Meta(telegramMe) != ""
+}
+
+// HasBot says whether a Telegram bot is connected.
+func (s *Service) HasBot() bool { _, ok := s.bot(); return ok }
+
+func (s *Service) telegramPage(w http.ResponseWriter, r *http.Request) {
 	esc := template.HTMLEscapeString
 	var b strings.Builder
 	if _, ok := s.bot(); ok {
@@ -58,18 +68,18 @@ func (s *Server) telegramPage(w http.ResponseWriter, r *http.Request) {
 		} else {
 			b.WriteString(`<p>Connected to <a class="sw-link" href="https://t.me/` + esc(name) + `">@` + esc(name) + `</a>, and linked to you. What you send it goes to your assistant, and requests come there with Make it and No. Anyone else who writes to it is answered as a visitor to your published pages, and what they ask for waits for your yes.</p>`)
 		}
-		b.WriteString(string(s.form(ui.Form{Action: "/telegram/off", Button: &ui.Button{Label: "Stop using Telegram", Variant: ui.Secondary}})))
-		s.page(w, r, "Telegram", template.HTML(b.String()), pageOptions{})
+		b.WriteString(string(s.Form(ui.Form{Action: "/telegram/off", Button: &ui.Button{Label: "Stop using Telegram", Variant: ui.Secondary}})))
+		s.Page(w, r, "Telegram", template.HTML(b.String()), web.PageOptions{})
 		return
 	}
 	b.WriteString(`<ol class="sw-stack"><li>In Telegram, open <a class="sw-link" href="https://t.me/BotFather">@BotFather</a> and send <code>/newbot</code>.</li><li>Give it a name, and a username ending in bot.</li><li>Paste the token it gives you here.</li></ol>`)
-	b.WriteString(string(s.form(ui.Form{Action: "/telegram/connect", Class: "sw-stack",
-		Body:   s.part(ui.TextField{Label: "The bot's token", Name: "token", Required: true, Hint: "It looks like 123456:ABC-DEF. Keep it to yourself: whoever has it speaks as your bot."}),
+	b.WriteString(string(s.Form(ui.Form{Action: "/telegram/connect", Class: "sw-stack",
+		Body:   s.Part(ui.TextField{Label: "The bot's token", Name: "token", Required: true, Hint: "It looks like 123456:ABC-DEF. Keep it to yourself: whoever has it speaks as your bot."}),
 		Button: &ui.Button{Label: "Connect"}})))
-	s.page(w, r, "Telegram", template.HTML(b.String()), pageOptions{Lede: "Your assistant in Telegram, and a way for anyone to ask you."})
+	s.Page(w, r, "Telegram", template.HTML(b.String()), web.PageOptions{Lede: "Your assistant in Telegram, and a way for anyone to ask you."})
 }
 
-func (s *Server) telegramConnect(w http.ResponseWriter, r *http.Request) {
+func (s *Service) telegramConnect(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	bot := telegram.Bot{Token: strings.TrimSpace(r.PostForm.Get("token")), HTTP: s.app.Automate.HTTP}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -79,7 +89,7 @@ func (s *Server) telegramConnect(w http.ResponseWriter, r *http.Request) {
 		err = s.keys().Save(telegramKey, bot.Token)
 	}
 	if err != nil {
-		s.failed(w, r, "Not connected", err, "/telegram")
+		s.Failed(w, r, "Not connected", err, "/telegram")
 		return
 	}
 	code := make([]byte, 4)
@@ -88,18 +98,18 @@ func (s *Server) telegramConnect(w http.ResponseWriter, r *http.Request) {
 	s.app.Store.SetMeta(telegramCode, hex.EncodeToString(code))
 	s.app.Store.SetMeta(telegramMe, "")
 	s.app.Store.SetMeta(telegramAt, "") // another bot counts its updates afresh
-	s.tellAt(w, r, outcome{Title: "Telegram connected", Text: "Send @" + name + " the message on this page to link yourself."}, "/telegram")
+	s.TellAt(w, r, web.Outcome{Title: "Telegram connected", Text: "Send @" + name + " the message on this page to link yourself."}, "/telegram")
 }
 
-func (s *Server) telegramOff(w http.ResponseWriter, r *http.Request) {
+func (s *Service) telegramOff(w http.ResponseWriter, r *http.Request) {
 	s.keys().Save(telegramKey, "")
 	s.app.Store.SetMeta(telegramMe, "")
-	s.tellAt(w, r, outcome{Title: "Telegram no longer used", Text: "The bot no longer answers."}, "/telegram")
+	s.TellAt(w, r, web.Outcome{Title: "Telegram no longer used", Text: "The bot no longer answers."}, "/telegram")
 }
 
 // KeepTelegram reads what was sent to the bot and answers it: a
 // background job, which waits a while for news each time it looks.
-func (s *Server) KeepTelegram(ctx context.Context, _ time.Time) error {
+func (s *Service) KeepTelegram(ctx context.Context, _ time.Time) error {
 	bot, ok := s.bot()
 	if !ok {
 		return nil
@@ -123,7 +133,7 @@ func (s *Server) KeepTelegram(ctx context.Context, _ time.Time) error {
 
 // telegramSaid answers one message: the owner's goes to their assistant,
 // anyone else's is answered with a visitor's reach.
-func (s *Server) telegramSaid(ctx context.Context, bot telegram.Bot, m *telegram.Message) {
+func (s *Service) telegramSaid(ctx context.Context, bot telegram.Bot, m *telegram.Message) {
 	chatID, text := m.Chat.ID, strings.TrimSpace(m.Text)
 	me := s.app.Store.Meta(telegramMe)
 	// Only from the owner's own chat with the bot: linked in a group,
@@ -163,7 +173,7 @@ func (s *Server) telegramSaid(ctx context.Context, bot telegram.Bot, m *telegram
 }
 
 // telegramPressed answers a request from the owner's chat: Make it or No.
-func (s *Server) telegramPressed(ctx context.Context, bot telegram.Bot, p *telegram.Press) {
+func (s *Service) telegramPressed(ctx context.Context, bot telegram.Bot, p *telegram.Press) {
 	if p.Message == nil || strconv.FormatInt(p.Message.Chat.ID, 10) != s.app.Store.Meta(telegramMe) {
 		bot.Answer(ctx, p.ID, "Only the owner answers")
 		return
@@ -207,9 +217,9 @@ func plainText(md string) string {
 	return strings.Join(lines, "\n")
 }
 
-// telegramAsk puts a request that waits to the owner in Telegram, with
+// TelegramAsk puts a request that waits to the owner in Telegram, with
 // its answers to press, when they are linked.
-func (s *Server) telegramAsk(summary string) {
+func (s *Service) TelegramAsk(summary string) {
 	bot, ok := s.bot()
 	me, err := strconv.ParseInt(s.app.Store.Meta(telegramMe), 10, 64)
 	if !ok || err != nil {
@@ -225,8 +235,8 @@ func (s *Server) telegramAsk(summary string) {
 	}
 }
 
-// telegramTell tells someone who asked in Telegram what the owner answered.
-func (s *Server) telegramTell(v records.Visitor, text string) bool {
+// TelegramTell tells someone who asked in Telegram what the owner answered.
+func (s *Service) TelegramTell(v records.Visitor, text string) bool {
 	chatID, err := strconv.ParseInt(strings.TrimPrefix(v.Login, "tg:"), 10, 64)
 	bot, ok := s.bot()
 	if v.Device != "telegram" || err != nil || !ok {

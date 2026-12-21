@@ -40,6 +40,9 @@ type mailLock struct{}
 
 func mailKey(user string) string { return "SAMEWAY_MAIL_PASSWORD " + strings.ToLower(user) }
 
+// MailConnected says whether a mailbox is connected.
+func (s *Service) MailConnected() bool { _, ok := s.mailAccount(); return ok }
+
 // mailAccount is the mailbox connected, if any.
 func (s *Service) mailAccount() (mailin.Account, bool) {
 	var a mailin.Account

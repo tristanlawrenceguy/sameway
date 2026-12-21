@@ -1,4 +1,4 @@
-package server_test
+package channels_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/tristanlawrenceguy/sameway/internal/llm"
 	"github.com/tristanlawrenceguy/sameway/internal/server"
+	"github.com/tristanlawrenceguy/sameway/internal/server/servertest"
 )
 
 // fakeTelegram is Telegram's Bot API for a test, reached in this process:
@@ -100,7 +101,7 @@ func TestTelegramIsOneMoreWayIn(t *testing.T) {
 	a, h := newAppAt(t, tonight)
 	srv := h.(*server.Server)
 	tg := &fakeTelegram{}
-	a.Automate.HTTP = &http.Client{Transport: served{tg}}
+	a.Automate.HTTP = &http.Client{Transport: servertest.Served{H: tg}}
 	if page := get(t, h, "/telegram").Body.String(); !strings.Contains(page, "@BotFather") {
 		t.Fatalf("the page says how to make a bot: %s", truncate(page))
 	}
@@ -120,8 +121,8 @@ func TestTelegramIsOneMoreWayIn(t *testing.T) {
 
 	tg.say(100, "Tris", "/start "+code)
 	tg.say(200, "Pat", "Hi, could you come on Tuesday at 3pm? I'm Pat.")
-	a.Chat.Provider = &scripted{steps: []*llm.Response{
-		toolCall("create_record", map[string]any{"type": "event", "fields": map[string]any{"title": "Visit from Pat", "starts": "2026-03-17T15:00:00Z"}}),
+	a.Chat.Provider = &servertest.Scripted{Steps: []*llm.Response{
+		servertest.ToolCall("create_record", map[string]any{"type": "event", "fields": map[string]any{"title": "Visit from Pat", "starts": "2026-03-17T15:00:00Z"}}),
 		{Text: "I have asked Tris for Tuesday at 3pm; you will hear back here."},
 	}}
 	if err := srv.KeepTelegram(context.Background(), tonight); err != nil {
@@ -163,7 +164,7 @@ func TestTelegramIsOneMoreWayIn(t *testing.T) {
 		t.Errorf("the owner's press leaves a message saying what it did, not only a notice that goes: %s", got)
 	}
 
-	a.Chat.Provider = &scripted{steps: []*llm.Response{{Text: "**Pat** is coming on [Tuesday](/r/abc) at 3pm.\n\n1. Tea\n- Cake"}}}
+	a.Chat.Provider = &servertest.Scripted{Steps: []*llm.Response{{Text: "**Pat** is coming on [Tuesday](/r/abc) at 3pm.\n\n1. Tea\n- Cake"}}}
 	tg.say(100, "Tris", "What is on Tuesday?")
 	srv.KeepTelegram(context.Background(), tonight)
 	if got := tg.to(100, "Pat is coming"); !strings.Contains(got, `"text":"Pat is coming on Tuesday at 3pm.\n\n1. Tea\nCake"`) {
@@ -180,7 +181,7 @@ func TestTelegramLinksTheOwnersOwnChat(t *testing.T) {
 	a, h := newAppAt(t, tonight)
 	srv := h.(*server.Server)
 	tg := &fakeTelegram{}
-	a.Automate.HTTP = &http.Client{Transport: served{tg}}
+	a.Automate.HTTP = &http.Client{Transport: servertest.Served{H: tg}}
 	code := func() string {
 		postForm(t, h, "/telegram/connect", url.Values{"token": {"123:abc"}})
 		page := get(t, h, "/telegram").Body.String()
@@ -191,7 +192,7 @@ func TestTelegramLinksTheOwnersOwnChat(t *testing.T) {
 		return page[i+len("/start ") : i+len("/start ")+8]
 	}
 	first := code()
-	a.Chat.Provider = &scripted{steps: []*llm.Response{{Text: "Hello."}}}
+	a.Chat.Provider = &servertest.Scripted{Steps: []*llm.Response{{Text: "Hello."}}}
 	tg.sayIn(-300, 100, "group", "Tris", "/start "+first)
 	tg.say(200, "Pat", "Hello?")
 	srv.KeepTelegram(context.Background(), tonight)

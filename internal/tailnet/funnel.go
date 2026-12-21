@@ -1,3 +1,5 @@
+//go:build !notailscale
+
 package tailnet
 
 import (
@@ -8,16 +10,6 @@ import (
 
 	"tailscale.com/tsnet"
 )
-
-// Funnel is what the workspace publishes to the internet, at its tailnet
-// address, through Tailscale Funnel: Want says whether anything is
-// published just now, and Handler answers the internet. The listener is
-// Funnel's alone (FunnelOnly), so the internet only ever reaches Handler
-// and the tailnet only ever reaches the workspace, at the same address.
-type Funnel struct {
-	Want    func() bool
-	Handler http.Handler
-}
 
 // publish opens Funnel while something is published and closes it when
 // nothing is, looking every few seconds, and says each step.

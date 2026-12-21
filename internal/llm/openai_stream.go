@@ -24,19 +24,23 @@ type Delta struct {
 	Call string
 }
 
+// oaCallPiece is a piece of one tool call: which call it is of, and what
+// more of its id, name or arguments has come.
+type oaCallPiece struct {
+	Index    int    `json:"index"`
+	ID       string `json:"id"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+}
+
 // oaChunk is one server-sent piece of a streamed completion.
 type oaChunk struct {
 	Choices []struct {
 		Delta struct {
-			Content   string `json:"content"`
-			ToolCalls []struct {
-				Index    int    `json:"index"`
-				ID       string `json:"id"`
-				Function struct {
-					Name      string `json:"name"`
-					Arguments string `json:"arguments"`
-				} `json:"function"`
-			} `json:"tool_calls"`
+			Content   string        `json:"content"`
+			ToolCalls []oaCallPiece `json:"tool_calls"`
 		} `json:"delta"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -62,9 +66,7 @@ func (o *OpenAI) Stream(ctx context.Context, req Request, on func(Delta)) (*Resp
 	defer resp.Body.Close()
 	out := &Response{}
 	var text strings.Builder
-	calls := map[int]*ToolCall{}
-	args := map[int]*strings.Builder{}
-	order := []int{}
+	calls := callPieces{calls: map[int]*ToolCall{}, args: map[int]*strings.Builder{}}
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 0, 64<<10), 8<<20)
 	for scanner.Scan() {
@@ -94,23 +96,7 @@ func (o *OpenAI) Stream(ctx context.Context, req Request, on func(Delta)) (*Resp
 			}
 		}
 		for _, tc := range c.Delta.ToolCalls {
-			call, ok := calls[tc.Index]
-			if !ok {
-				call = &ToolCall{}
-				calls[tc.Index], args[tc.Index] = call, &strings.Builder{}
-				order = append(order, tc.Index)
-			}
-			if tc.ID != "" {
-				call.ID = tc.ID
-			}
-			if tc.Function.Name != "" {
-				named := call.Name != ""
-				call.Name += tc.Function.Name
-				if !named && on != nil {
-					on(Delta{Call: call.Name})
-				}
-			}
-			args[tc.Index].WriteString(tc.Function.Arguments)
+			calls.add(tc, on)
 		}
 		if c.FinishReason != "" {
 			out.StopReason = c.FinishReason
@@ -120,17 +106,54 @@ func (o *OpenAI) Stream(ctx context.Context, req Request, on func(Delta)) (*Resp
 		return nil, fmt.Errorf("the model's reply broke off: %w", err)
 	}
 	out.Text = text.String()
-	for _, i := range order {
-		a := strings.TrimSpace(args[i].String())
+	out.ToolCalls = calls.whole()
+	return out, nil
+}
+
+// callPieces are the tool calls of a streamed reply as they come, by
+// index, in the order each was first seen.
+type callPieces struct {
+	calls map[int]*ToolCall
+	args  map[int]*strings.Builder
+	order []int
+}
+
+// add takes one more piece, and says a call's name the first time it has one.
+func (p *callPieces) add(tc oaCallPiece, on func(Delta)) {
+	call, ok := p.calls[tc.Index]
+	if !ok {
+		call = &ToolCall{}
+		p.calls[tc.Index], p.args[tc.Index] = call, &strings.Builder{}
+		p.order = append(p.order, tc.Index)
+	}
+	if tc.ID != "" {
+		call.ID = tc.ID
+	}
+	if tc.Function.Name != "" {
+		named := call.Name != ""
+		call.Name += tc.Function.Name
+		if !named && on != nil {
+			on(Delta{Call: call.Name})
+		}
+	}
+	p.args[tc.Index].WriteString(tc.Function.Arguments)
+}
+
+// whole is the calls put back together: no arguments is an empty object,
+// and a call the server gave no id has one made from its place.
+func (p *callPieces) whole() []ToolCall {
+	var out []ToolCall
+	for _, i := range p.order {
+		a := strings.TrimSpace(p.args[i].String())
 		if a == "" {
 			a = "{}"
 		}
-		call := *calls[i]
+		call := *p.calls[i]
 		if call.ID == "" {
 			call.ID = fmt.Sprintf("call_%d", i)
 		}
 		call.Args = json.RawMessage(a)
-		out.ToolCalls = append(out.ToolCalls, call)
+		out = append(out, call)
 	}
-	return out, nil
+	return out
 }

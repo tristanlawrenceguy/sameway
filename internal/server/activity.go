@@ -239,13 +239,6 @@ func (s *Server) activityPage(w http.ResponseWriter, r *http.Request) {
 	s.page(w, r, "Activity", template.HTML(b.String()), pageOptions{JSONURL: "/api/activity", Said: pg.title(said)})
 }
 
-// script serves the concatenated component enhancement scripts.
-func (s *Server) script(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(s.js)
-}
-
 // showingParagraph turns the filter "showing" text into a natural
 // description for the activity page paragraph. It maps internal
 // fragments like "by you" and "to tasks" to plain English that fits

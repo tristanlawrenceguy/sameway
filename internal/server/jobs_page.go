@@ -26,11 +26,37 @@ func (s *Server) jobsSection() string {
 	var b strings.Builder
 	b.WriteString(`<section class="sw-stack" aria-labelledby="help-jobs"><h2 id="help-jobs">Work in the background</h2>
 <p>What Sameway does on its own while it runs, whether or not a page is open.</p><ul class="sw-limits">`)
+	var waiting []string
 	for _, st := range all {
+		if st.Waiting {
+			waiting = append(waiting, st.Name)
+			continue
+		}
 		b.WriteString("<li>" + template.HTMLEscapeString(s.jobWords(st, now)) + "</li>")
 	}
-	b.WriteString(`</ul></section>`)
+	b.WriteString(`</ul>`)
+	// What is not set up has nothing to do: named, in one line, not
+	// thirty that all say they went well.
+	if len(waiting) > 0 {
+		b.WriteString(`<p class="sw-muted">` + template.HTMLEscapeString(waitingWords(waiting)) + `</p>`)
+	}
+	b.WriteString(`</section>`)
 	return b.String()
+}
+
+// waitingWords names the jobs with nothing to do until what they are for
+// is set up: "3 more start once what they are for is set up: A; B; C."
+func waitingWords(names []string) string {
+	lead := fmt.Sprintf("%d more start", len(names))
+	if len(names) == 1 {
+		lead = "1 more starts"
+	}
+	return lead + " once what they are for is set up: " + strings.Join(names, "; ") + "."
+}
+
+// hasStripe says whether the person's Stripe account is connected.
+func (s *Server) hasStripe() bool {
+	return s.app.Chat.StripeKey != nil && s.app.Chat.StripeKey() != ""
 }
 
 // jobWords is one job in a sentence or three: "Reminders ring: every 5

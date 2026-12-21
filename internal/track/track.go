@@ -138,17 +138,27 @@ type tally struct {
 	last   float64
 }
 
-// Summarise reads a habit's entries as of now, with the last n periods.
-func Summarise(h Habit, entries []Entry, now time.Time, n int) Summary {
-	h = Normal(h)
-	if n <= 0 {
-		n = 7
+// amount is what the period comes to, as the habit combines its
+// entries, and whether it has any; a period with none is a nil tally.
+func (t *tally) amount(combine string) (float64, bool) {
+	if t == nil {
+		return 0, false
 	}
-	byPeriod := map[time.Time]*tally{}
-	var total float64
-	var first time.Time
+	switch combine {
+	case Latest:
+		return t.last, true
+	case Average:
+		return t.sum / float64(t.count), true
+	}
+	return t.sum, true
+}
+
+// tallies sorts a habit's entries into their periods, in the zone loc,
+// with the total of them all and the first period that has one.
+func tallies(h Habit, entries []Entry, loc *time.Location) (byPeriod map[time.Time]*tally, total float64, first time.Time) {
+	byPeriod = map[time.Time]*tally{}
 	for _, e := range entries {
-		start := PeriodStart(e.At.In(now.Location()), h.Cadence)
+		start := PeriodStart(e.At.In(loc), h.Cadence)
 		t := byPeriod[start]
 		if t == nil {
 			t = &tally{}
@@ -164,19 +174,17 @@ func Summarise(h Habit, entries []Entry, now time.Time, n int) Summary {
 			first = start
 		}
 	}
-	amountOf := func(p time.Time) (float64, bool) {
-		t := byPeriod[p]
-		if t == nil {
-			return 0, false
-		}
-		switch h.Combine {
-		case Latest:
-			return t.last, true
-		case Average:
-			return t.sum / float64(t.count), true
-		}
-		return t.sum, true
+	return byPeriod, total, first
+}
+
+// Summarise reads a habit's entries as of now, with the last n periods.
+func Summarise(h Habit, entries []Entry, now time.Time, n int) Summary {
+	h = Normal(h)
+	if n <= 0 {
+		n = 7
 	}
+	byPeriod, total, first := tallies(h, entries, now.Location())
+	amountOf := func(p time.Time) (float64, bool) { return byPeriod[p].amount(h.Combine) }
 	// A period counts only from the first entry on: a limit was not kept
 	// in the months before anything was tracked.
 	metAt := func(p time.Time) bool {

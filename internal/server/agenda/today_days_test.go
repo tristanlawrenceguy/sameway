@@ -24,7 +24,7 @@ func TestTodaySaysEachDayAsAPersonPlansBy(t *testing.T) {
 	a.Store.Create("task", map[string]any{"title": "Renew passport", "due": midnight(-3)})
 	a.Store.Create("task", map[string]any{"title": "Call the bank", "due": time.Date(y.Year(), y.Month(), y.Day(), 15, 0, 0, 0, time.Local).Format(time.RFC3339)})
 	page := get(t, h, "/today").Body.String()
-	tasks, late, found := strings.Cut(page[strings.Index(page, ">Tasks<"):], ">Overdue<")
+	tasks, late, found := strings.Cut(page[strings.Index(page, ">Tasks</h"):], ">Overdue<")
 	if !found || !strings.Contains(tasks, "Pay rent") || strings.Contains(tasks, "<time") {
 		t.Errorf("a whole day due today is today's, with no time, before what is late: %s", truncate(tasks))
 	}

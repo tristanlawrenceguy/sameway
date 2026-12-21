@@ -50,38 +50,7 @@ func (c *ctx) contentCmd(typeName string) error {
 	}
 	switch verb {
 	case "list":
-		recs, err := query.Filter(a.Store, t, wheres, *order, *limit, a.Now())
-		if err != nil {
-			return err
-		}
-		if *format != "" {
-			f, ok := export.ByExt(t, strings.TrimPrefix(*format, "."))
-			if !ok {
-				var names []string
-				for _, f := range export.For(t) {
-					names = append(names, f.Ext)
-				}
-				return fmt.Errorf("%s cannot be listed as %s; it can be %s", t.Name, *format, schema.Names(names))
-			}
-			return export.Write(c.Stdout, f, t, recs, func(f schema.Field, id string) string {
-				if r, err := a.Store.Get(f.To, id); err == nil {
-					if t2, ok := a.Types.Get(f.To); ok {
-						if s, _ := r.Fields[t2.Title].(string); s != "" {
-							return s
-						}
-					}
-				}
-				return id
-			}, a.Now().Location())
-		}
-		c.print(listedOf(a, t, recs), func() {
-			if len(recs) == 0 {
-				fmt.Fprintf(c.Stdout, "no %s records\n", t.Name)
-			}
-			for _, r := range recs {
-				fmt.Fprintf(c.Stdout, "%s  %s\n", r.ID, summary(r, t.Title))
-			}
-		})
+		return c.listContent(a, t, wheres, *order, *limit, *format)
 	case "get":
 		if len(positional) != 1 {
 			return fmt.Errorf("usage: sameway %s get <id>", t.Name)
@@ -119,6 +88,44 @@ func (c *ctx) contentCmd(typeName string) error {
 	default:
 		return badVerb(verb, t.Name)
 	}
+	return nil
+}
+
+// listContent is `sameway <type> list`: the records that match, as lines,
+// as JSON, or written out as a file of the format asked for.
+func (c *ctx) listContent(a *app.App, t *schema.Type, wheres []string, order string, limit int, format string) error {
+	recs, err := query.Filter(a.Store, t, wheres, order, limit, a.Now())
+	if err != nil {
+		return err
+	}
+	if format != "" {
+		f, ok := export.ByExt(t, strings.TrimPrefix(format, "."))
+		if !ok {
+			var names []string
+			for _, f := range export.For(t) {
+				names = append(names, f.Ext)
+			}
+			return fmt.Errorf("%s cannot be listed as %s; it can be %s", t.Name, format, schema.Names(names))
+		}
+		return export.Write(c.Stdout, f, t, recs, func(f schema.Field, id string) string {
+			if r, err := a.Store.Get(f.To, id); err == nil {
+				if t2, ok := a.Types.Get(f.To); ok {
+					if s, _ := r.Fields[t2.Title].(string); s != "" {
+						return s
+					}
+				}
+			}
+			return id
+		}, a.Now().Location())
+	}
+	c.print(listedOf(a, t, recs), func() {
+		if len(recs) == 0 {
+			fmt.Fprintf(c.Stdout, "no %s records\n", t.Name)
+		}
+		for _, r := range recs {
+			fmt.Fprintf(c.Stdout, "%s  %s\n", r.ID, summary(r, t.Title))
+		}
+	})
 	return nil
 }
 

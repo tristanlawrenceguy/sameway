@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/tristanlawrenceguy/sameway/internal/server/channels"
 )
 
 // Every action on a page is an agent's too. A person presses a button and
@@ -36,7 +38,7 @@ func pageAction(r *http.Request) bool {
 	if r.Method != http.MethodPost || !wantsJSON(r) && !sentJSON {
 		return false
 	}
-	for _, p := range []string{"/api/", "/mcp", "/hook/", "/sync", "/ask", "/canvas/measure", "/a2a", "/calls/voice", "/calls/text", phoneAskPrefix} {
+	for _, p := range []string{"/api/", "/mcp", "/hook/", "/sync", "/ask", "/canvas/measure", "/a2a", "/calls/voice", "/calls/text", channels.PhoneAskPrefix} {
 		if strings.HasPrefix(r.URL.Path, p) {
 			return false
 		}

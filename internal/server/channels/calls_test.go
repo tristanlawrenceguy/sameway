@@ -1,4 +1,4 @@
-package server_test
+package channels_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/tristanlawrenceguy/sameway/internal/llm"
 	"github.com/tristanlawrenceguy/sameway/internal/server"
+	"github.com/tristanlawrenceguy/sameway/internal/server/servertest"
 	"github.com/tristanlawrenceguy/sameway/internal/twilio"
 )
 
@@ -57,7 +58,7 @@ func TestAPhoneCallIsOneMoreWayIn(t *testing.T) {
 	a, h := newAppAt(t, tonight)
 	internet := h.(*server.Server).Public(nil)
 	sms := &fakeTwilio{}
-	a.Automate.HTTP = &http.Client{Transport: served{sms}}
+	a.Automate.HTTP = &http.Client{Transport: servertest.Served{H: sms}}
 	if page := after(t, h, postForm(t, h, "/calls/connect", url.Values{"sid": {"AC1"}, "token": {"wrong"}})).Body.String(); !strings.Contains(page, "did not take that Account SID") || strings.Contains(page, "Stop answering calls") {
 		t.Errorf("a wrong token says so, and connects nothing: %s", truncate(page))
 	}
@@ -88,8 +89,8 @@ func TestAPhoneCallIsOneMoreWayIn(t *testing.T) {
 	if got := call("/calls/voice", base, true); !strings.Contains(got, "<Gather input=\"speech\"") || !strings.Contains(got, "How can I help?") {
 		t.Fatalf("the caller is greeted and heard: %s", got)
 	}
-	a.Chat.Provider = &scripted{steps: []*llm.Response{
-		toolCall("create_record", map[string]any{"type": "event", "fields": map[string]any{"title": "Visit for Pat", "starts": "2026-03-17T15:00:00Z"}}),
+	a.Chat.Provider = &servertest.Scripted{Steps: []*llm.Response{
+		servertest.ToolCall("create_record", map[string]any{"type": "event", "fields": map[string]any{"title": "Visit for Pat", "starts": "2026-03-17T15:00:00Z"}}),
 		{Text: "I have asked for Tuesday at three. You will get a text when it is answered."},
 	}}
 	heard := url.Values{"CallSid": {"CA1"}, "From": {"+447700900001"}, "To": {"+442071234567"}, "SpeechResult": {"Could someone come on Tuesday at 3pm? I'm Pat."}}
@@ -133,7 +134,7 @@ func TestAPhoneCallGivesTheCallerTime(t *testing.T) {
 	t.Parallel()
 	a, h := newAppAt(t, tonight)
 	internet := h.(*server.Server).Public(nil)
-	a.Automate.HTTP = &http.Client{Transport: served{&fakeTwilio{}}}
+	a.Automate.HTTP = &http.Client{Transport: servertest.Served{H: &fakeTwilio{}}}
 	postForm(t, h, "/calls/connect", url.Values{"sid": {"AC1"}, "token": {"tok"}})
 	call := func(path string, form url.Values) string {
 		t.Helper()

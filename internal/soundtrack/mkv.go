@@ -82,23 +82,12 @@ func readMKV(r io.ReaderAt, size int64) ([]frame, writer, error) {
 			}
 			cluster = float64(uintOf(body))
 		case idSimpleBlock, idBlock:
-			start := e.off
-			head, err := e.bytes(min(int64(n), 12))
+			fs, done, err := e.block(int64(n), w != nil, track, cluster*scale/1e9, scale)
 			if err != nil {
 				return nil, nil, err
 			}
-			if w != nil {
-				fs, err := blockFrames(head, start, int64(n), track, (cluster+0)*scale/1e9, scale)
-				if err != nil {
-					return nil, nil, err
-				}
-				frames = append(frames, fs...)
-			}
-			if err := e.skip(int64(n) - int64(len(head))); err != nil {
-				if err == io.EOF {
-					return finishMKV(frames, w)
-				}
-				return nil, nil, err
+			if frames = append(frames, fs...); done {
+				return finishMKV(frames, w)
 			}
 		default:
 			if unknown {
@@ -113,6 +102,29 @@ func readMKV(r io.ReaderAt, size int64) ([]frame, writer, error) {
 		}
 	}
 	return finishMKV(frames, w)
+}
+
+// block reads one block of n bytes: its frames, when the file has a
+// sound track to take them for (sound), and then past the rest of it.
+// done says the file ended inside the block, which is the end of it.
+func (e *ebml) block(n int64, sound bool, track uint64, at, scale float64) (fs []frame, done bool, err error) {
+	start := e.off
+	head, err := e.bytes(min(n, 12))
+	if err != nil {
+		return nil, false, err
+	}
+	if sound {
+		if fs, err = blockFrames(head, start, n, track, at, scale); err != nil {
+			return nil, false, err
+		}
+	}
+	if err := e.skip(n - int64(len(head))); err != nil {
+		if err == io.EOF {
+			return fs, true, nil
+		}
+		return nil, false, err
+	}
+	return fs, false, nil
 }
 
 func finishMKV(frames []frame, w writer) ([]frame, writer, error) {

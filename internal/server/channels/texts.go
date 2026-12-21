@@ -1,4 +1,4 @@
-package server
+package channels
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/chat"
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 	"github.com/tristanlawrenceguy/sameway/internal/trim"
+	"github.com/tristanlawrenceguy/sameway/internal/web"
 )
 
 // Text messages to the owner's Twilio number, the one calls ring: whoever
@@ -20,17 +21,17 @@ import (
 // the number they text from, since a sender's number can be made up.
 
 const (
-	textsPost = "POST /calls/text"
+	TextsPost = "POST /calls/text"
 	textsKept = 20 // the messages of a conversation kept, theirs and ours
 )
 
 // text takes one message: Twilio is answered at once, and the answer is
 // sent when it is worked out, since Twilio waits only seconds.
-func (s *Server) text(w http.ResponseWriter, r *http.Request) {
+func (s *Service) text(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	acct, ok := s.twilio()
 	if !ok || !acct.Signed("https://"+r.Host+r.URL.RequestURI(), r.PostForm, r.Header.Get("X-Twilio-Signature")) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"said": "not a text: only Twilio, signed with the owner's token, is taken here"})
+		web.WriteJSON(w, http.StatusForbidden, map[string]any{"said": "not a text: only Twilio, signed with the owner's token, is taken here"})
 		return
 	}
 	from, to, body := r.PostForm.Get("From"), r.PostForm.Get("To"), strings.TrimSpace(r.PostForm.Get("Body"))
@@ -43,7 +44,7 @@ func (s *Server) text(w http.ResponseWriter, r *http.Request) {
 }
 
 // answerText answers a text in its conversation, and sends the answer.
-func (s *Server) answerText(v records.Visitor, from, to, body string) {
+func (s *Service) answerText(v records.Visitor, from, to, body string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	key := "texts:said:" + from

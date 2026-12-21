@@ -28,6 +28,10 @@ type Job struct {
 	Next func(now time.Time) time.Time
 	// Wait has the first run come after one interval instead of at once.
 	Wait bool
+	// On, when given, says whether what the job is for is set up: a
+	// mailbox connected, a folder chosen. The job runs either way and
+	// finds nothing to do; this is for telling a person what is at work.
+	On func() bool
 	// Run does the work. ctx is the runner's, which ends at shutdown;
 	// now is the injected clock's time.
 	Run func(ctx context.Context, now time.Time) error

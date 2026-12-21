@@ -1,7 +1,8 @@
+//go:build !notailscale
+
 package tailnet
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -12,21 +13,6 @@ import (
 
 // refused is what a device is told when nobody decides otherwise.
 const refused = "This workspace opens only on devices signed in to Tailscale as the person who put it there.\n"
-
-// Peer is who is at the other end of a request over the tailnet, as
-// Tailscale knows them: their login (an email), the name they go by, the
-// device, and whether they are the person who signed this node in.
-type Peer struct {
-	Login  string
-	Name   string
-	Device string
-	Owner  bool
-}
-
-// Admit decides whether a peer gets in. It answers the request's context
-// marked with who they are, or what to tell them when they do not. Nil
-// lets in the owner alone.
-type Admit func(ctx context.Context, p Peer) (context.Context, string, bool)
 
 // guard asks Tailscale who each request comes from and lets Admit decide.
 // A node signed in with a tagged auth key belongs to no person, so there

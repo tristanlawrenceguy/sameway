@@ -40,51 +40,7 @@ func SplitWAV(src, dir string, every float64) ([]Part, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	var parts []Part
-	var out *os.File
-	var written int64
-	perPart := int64(every * Rate)
-	finish := func() error {
-		if out == nil {
-			return nil
-		}
-		head := wavHead(written)
-		_, err := out.WriteAt(head, 0)
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-		out = nil
-		return err
-	}
-	emit := func(samples []float32) error {
-		for len(samples) > 0 {
-			if out == nil || written >= perPart {
-				if err := finish(); err != nil {
-					return err
-				}
-				path := filepath.Join(dir, fmt.Sprintf("%d.wav", len(parts)))
-				o, err := os.Create(path)
-				if err != nil {
-					return err
-				}
-				out, written = o, 0
-				o.Write(wavHead(0))
-				parts = append(parts, Part{Start: float64(len(parts)) * every, Path: path})
-			}
-			n := min(int64(len(samples)), perPart-written)
-			buf := make([]byte, 2*n)
-			for i, s := range samples[:n] {
-				v := max(-1, min(1, float64(s)))
-				binary.LittleEndian.PutUint16(buf[2*i:], uint16(int16(v*32767)))
-			}
-			if _, err := out.Write(buf); err != nil {
-				return err
-			}
-			written += n
-			samples = samples[n:]
-		}
-		return nil
-	}
+	w := &partWriter{dir: dir, every: every, perPart: int64(every * Rate)}
 	// Straight lines between samples, across the seams between seconds.
 	step := float64(info.rate) / Rate
 	next, base := 0.0, int64(0) // the next output's place, and the block's first input
@@ -115,7 +71,7 @@ func SplitWAV(src, dir string, every float64) ([]Part, error) {
 			outs = append(outs, all[i]*(1-f)+all[i+1]*f)
 			next += step
 		}
-		if err := emit(outs); err != nil {
+		if err := w.emit(outs); err != nil {
 			return nil, err
 		}
 		prev = append(prev[:0], all[len(all)-1])
@@ -124,13 +80,69 @@ func SplitWAV(src, dir string, every float64) ([]Part, error) {
 			break
 		}
 	}
-	if err := finish(); err != nil {
+	if err := w.finish(); err != nil {
 		return nil, err
 	}
-	if len(parts) == 0 {
+	if len(w.parts) == 0 {
 		return nil, fmt.Errorf("the WAV file has no sound in it")
 	}
-	return parts, nil
+	return w.parts, nil
+}
+
+// partWriter writes samples out as chunk files in dir, each every
+// seconds long: a new file once the one open is full.
+type partWriter struct {
+	dir     string
+	every   float64
+	perPart int64 // samples in a full chunk
+	parts   []Part
+	out     *os.File // the chunk open now
+	written int64    // samples in it
+}
+
+// finish writes the open chunk's header, now its length is known, and
+// closes it.
+func (w *partWriter) finish() error {
+	if w.out == nil {
+		return nil
+	}
+	_, err := w.out.WriteAt(wavHead(w.written), 0)
+	if cerr := w.out.Close(); err == nil {
+		err = cerr
+	}
+	w.out = nil
+	return err
+}
+
+// emit writes samples as 16-bit sound, across as many chunks as they fill.
+func (w *partWriter) emit(samples []float32) error {
+	for len(samples) > 0 {
+		if w.out == nil || w.written >= w.perPart {
+			if err := w.finish(); err != nil {
+				return err
+			}
+			path := filepath.Join(w.dir, fmt.Sprintf("%d.wav", len(w.parts)))
+			o, err := os.Create(path)
+			if err != nil {
+				return err
+			}
+			w.out, w.written = o, 0
+			o.Write(wavHead(0))
+			w.parts = append(w.parts, Part{Start: float64(len(w.parts)) * w.every, Path: path})
+		}
+		n := min(int64(len(samples)), w.perPart-w.written)
+		buf := make([]byte, 2*n)
+		for i, s := range samples[:n] {
+			v := max(-1, min(1, float64(s)))
+			binary.LittleEndian.PutUint16(buf[2*i:], uint16(int16(v*32767)))
+		}
+		if _, err := w.out.Write(buf); err != nil {
+			return err
+		}
+		w.written += n
+		samples = samples[n:]
+	}
+	return nil
 }
 
 // wavHead is the header of a 16 kHz mono 16-bit WAV of n samples.

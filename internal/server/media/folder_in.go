@@ -50,7 +50,7 @@ const errNoFolder = folderError("there is no folder there on this computer")
 
 // photosJob looks in the folder each minute for photos come since.
 func (s *Service) photosJob() runner.Job {
-	return runner.Job{Name: "New photos kept from the phone's folder", Every: time.Minute, Wait: true, Run: func(_ context.Context, now time.Time) error {
+	return runner.Job{Name: "New photos kept from the phone's folder", Every: time.Minute, Wait: true, On: func() bool { return s.PhotosFrom() != "" }, Run: func(_ context.Context, now time.Time) error {
 		s.KeepNewPhotos(now)
 		return nil
 	}}

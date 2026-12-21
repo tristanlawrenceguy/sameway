@@ -1,3 +1,5 @@
+//go:build !notailscale
+
 package tailnet
 
 import (
