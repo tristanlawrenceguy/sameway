@@ -150,6 +150,9 @@ func mqttSecret(now, next string, s *Service) question {
 // askSetting is set_setting's question, for the settings in outward.
 func (s *Service) askSetting(a toolArgs, _ llm.ToolCall) (toolResult, bool) {
 	key, value := a.Key, a.Value
+	if s.onPhoneAlready(key, strings.TrimSpace(value)) != "" {
+		return toolResult{}, false // refused where it is set, not put to the person first (phone.go)
+	}
 	put, ok := outward[key]
 	// Taking the workspace off the tailnet, or no longer keeping in
 	// step with anyone, sends nothing anywhere.

@@ -81,6 +81,9 @@ func (s *Service) instructions() string {
 	if strings.TrimSpace(s.Needs) != "" {
 		b.WriteString("\n\nThe person has told you what they need. Follow it in every reply and every page you make, before any other habit: " + s.Needs)
 	}
+	if s.OnPhone {
+		b.WriteString(phonePrompt) // phone.go
+	}
 	if lang := strings.TrimSpace(s.Language); lang != "" && lang != "en" {
 		b.WriteString("\n\nThe workspace's language is " + lang + ". Reply in it, unless the person writes in another.")
 	}

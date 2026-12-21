@@ -44,34 +44,9 @@ func (c *ctx) initCmd() error {
 	if err := workspace.Init(abs, examples.FS, examples.StarterRoot, *force); err != nil {
 		return err
 	}
-	var found *llm.Detected
-	signedIn := ""
-	if !*noDetect {
-		if hits := llm.Detect(context.Background(), llm.DefaultCandidates); len(hits) > 0 {
-			found = &hits[0]
-			// An Ollama model is used through Sameway's copy with room for
-			// its prompt, which Ollama's default would cut (llm/ollama.go).
-			if here := (llm.Ollama{}); here.Is(found.BaseURL) {
-				if roomy, err := here.Roomy(context.Background(), found.Model); err == nil {
-					found.Model = roomy
-				}
-			}
-			if err := pointConfigAt(filepath.Join(abs, workspace.ConfigFile), found); err != nil {
-				return err
-			}
-		} else if _, err := exec.LookPath("claude"); err == nil {
-			// No model server, but Claude Code is here and signed in: the
-			// chat can run through it, with no key to find.
-			signedIn = "claude-code"
-			if err := pointConfigAtCommand(filepath.Join(abs, workspace.ConfigFile), signedIn); err != nil {
-				return err
-			}
-		} else if err := pointConfigAtCommand(filepath.Join(abs, workspace.ConfigFile), "none"); err != nil {
-			// Nothing here: no model, said plainly, rather than the starter's
-			// guess at Ollama, which met a newcomer as an address that
-			// "isn't answering". The page offers what to connect.
-			return err
-		}
+	found, signedIn, err := firstModel(filepath.Join(abs, workspace.ConfigFile), *noDetect)
+	if err != nil {
+		return err
 	}
 	c.print(map[string]any{"workspace": abs, "detected": found, "signed_in": signedIn}, func() {
 		fmt.Fprintf(c.Stdout, "Created workspace in %s\n", abs)
@@ -119,4 +94,38 @@ func pointConfigAt(path string, d *llm.Detected) error {
 	out := strings.Replace(string(src), "base_url: http://localhost:11434/v1", "base_url: "+d.BaseURL, 1)
 	out = strings.Replace(out, "model: llama3.1", "model: "+d.Model, 1)
 	return os.WriteFile(path, []byte(out), 0o644)
+}
+
+// firstModel points a new workspace's settings (the file at config) at
+// the model to start with, and says which it found: a model server on
+// this computer, else Claude Code signed in here, else none, said
+// plainly. On a phone there is neither to find, so none, and the page
+// offers a key (phone.go). detect off leaves the starter's as they are.
+func firstModel(config string, noDetect bool) (found *llm.Detected, signedIn string, err error) {
+	if onPhone {
+		return nil, "", pointConfigAtCommand(config, "none")
+	}
+	if noDetect {
+		return nil, "", nil
+	}
+	if hits := llm.Detect(context.Background(), llm.DefaultCandidates); len(hits) > 0 {
+		found = &hits[0]
+		// An Ollama model is used through Sameway's copy with room for
+		// its prompt, which Ollama's default would cut (llm/ollama.go).
+		if here := (llm.Ollama{}); here.Is(found.BaseURL) {
+			if roomy, err := here.Roomy(context.Background(), found.Model); err == nil {
+				found.Model = roomy
+			}
+		}
+		return found, "", pointConfigAt(config, found)
+	}
+	if _, err := exec.LookPath("claude"); err == nil {
+		// No model server, but Claude Code is here and signed in: the
+		// chat can run through it, with no key to find.
+		return nil, "claude-code", pointConfigAtCommand(config, "claude-code")
+	}
+	// Nothing here: no model, said plainly, rather than the starter's
+	// guess at Ollama, which met a newcomer as an address that "isn't
+	// answering". The page offers what to connect.
+	return nil, "", pointConfigAtCommand(config, "none")
 }

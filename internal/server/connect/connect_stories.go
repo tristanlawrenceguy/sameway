@@ -22,7 +22,29 @@ type modelStory struct {
 	key   string // the key it begins with, when the story ends in pasting one
 }
 
-func modelStories() []modelStory {
+// modelStories are the stories for where Sameway runs: on a phone, only
+// what a phone can do, a key, and why a subscription is not one.
+func (s *Service) modelStories() []modelStory {
+	if s.app.Phone() {
+		return phoneStories()
+	}
+	return computerStories()
+}
+
+// phoneStories leave out what needs another program beside Sameway
+// (Claude Code, Ollama), which a phone does not have.
+func phoneStories() []modelStory {
+	all := computerStories()
+	return []modelStory{
+		all[2], all[3], // a key from Anthropic, a key from OpenRouter
+		{have: "A Claude or ChatGPT subscription", steps: []string{
+			"A subscription is for that company's own app: another app on a phone cannot use it.",
+			"Make an Anthropic key instead, above, or an OpenRouter key, which reaches Claude and OpenAI's models. Each message costs a fraction of a cent.",
+		}},
+	}
+}
+
+func computerStories() []modelStory {
 	return []modelStory{
 		{have: "A Claude subscription (Pro or Max)", steps: []string{
 			"Install the program from Anthropic's website, then open it once and sign in with your account.",
@@ -54,7 +76,7 @@ func modelStories() []modelStory {
 func (s *Service) modelStoriesHTML(from string) string {
 	var b strings.Builder
 	b.WriteString(`<p>Which of these do you have?</p>`)
-	for _, st := range modelStories() {
+	for _, st := range s.modelStories() {
 		var inner strings.Builder
 		inner.WriteString(`<ol class="sw-stack">`)
 		for _, step := range st.steps {

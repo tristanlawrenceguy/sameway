@@ -109,7 +109,7 @@ func (s *Service) modelChoices(ctx context.Context) []modelChoice {
 			Settings: [][2]string{{"llm.base_url", d.BaseURL}, {"llm.model", d.Model}, {"llm.provider", "openai"}},
 		})
 	}
-	if _, err := exec.LookPath("claude"); err == nil {
+	if _, err := exec.LookPath("claude"); err == nil && !s.app.Phone() {
 		out = append(out, modelChoice{
 			ID:       "claude-code",
 			Label:    "Use your subscription",
@@ -158,7 +158,7 @@ func (s *Service) ConnectCard(from string) template.HTML {
 	b.WriteString(string(s.ollamaCard(from))) // ollama_setup.go
 	b.WriteString(string(s.Form(ui.Form{Action: "/model/check", From: from, Button: &ui.Button{Label: "Check again", Variant: ui.Secondary}})))
 	b.WriteString(`</div>`)
-	return template.HTML(b.String())
+	return template.HTML(s.app.Here(b.String())) // on a phone, this phone
 }
 
 // modelUse is the person pressing one of the choices: the model is set,

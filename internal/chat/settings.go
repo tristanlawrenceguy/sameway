@@ -33,6 +33,9 @@ func (s *Service) setSetting(key, value string) toolResult {
 	if s.SetSetting == nil {
 		return fail("this workspace has no settings file")
 	}
+	if why := s.onPhoneAlready(key, strings.TrimSpace(value)); why != "" {
+		return fail("%s", why) // phone.go
+	}
 	done, err := s.Apply(records.Op{Type: records.SettingOp, ID: key, After: map[string]any{"value": value}})
 	if err != nil {
 		// What the setting is for, which the tool's description names

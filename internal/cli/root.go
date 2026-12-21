@@ -177,7 +177,7 @@ func (c *ctx) load() (*app.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a, err := app.Load(dir, false)
+	a, err := app.Open(dir, app.Options{Phone: onPhone}) // phone.go
 	if err != nil {
 		return nil, err
 	}
