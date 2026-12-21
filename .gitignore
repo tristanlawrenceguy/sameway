@@ -22,3 +22,8 @@ Thumbs.db
 .idea/
 .vscode/
 cmd/sameway/*.syso
+
+# Notes an agent keeps while it works on one change
+/notes.md
+/task.md
+/tests.md

@@ -12,7 +12,10 @@ VERSION := dev
 endif
 LDFLAGS := -X github.com/tristanlawrenceguy/sameway/internal/update.Version=$(VERSION)
 
-.PHONY: build check test lint tokens golden a11y run clean
+.PHONY: build check test lint tokens golden a11y pages run clean
+
+# What the debt list is held against: it only goes down from here.
+BASE ?= origin/main
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/$(BIN) ./cmd/sameway
@@ -20,9 +23,9 @@ build:
 check: lint test
 
 lint:
-	gofmt -l . > /dev/null 2>&1 || (gofmt -l . && exit 1)
+	@test -z "$$(gofmt -l .)" || (gofmt -l . && exit 1)
 	go vet ./...
-	go run ./tools/check
+	go run ./tools/check -base $(BASE)
 
 test:
 	go test ./...

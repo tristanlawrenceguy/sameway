@@ -9,7 +9,7 @@ import (
 
 // apiJobs is the background work as JSON, the owner's like the section:
 // each job's name, every (in seconds), runs, running, last_run,
-// last_error and next_run.
+// last_error, next_run and waiting.
 func (s *Service) apiJobs(w http.ResponseWriter, r *http.Request) {
 	type job struct {
 		runner.Status

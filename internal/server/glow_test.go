@@ -40,7 +40,7 @@ func TestRestingCanvasIsQuiet(t *testing.T) {
 	links := (&htmltest.Doc{Root: main[0]}).Elements("a")
 	// Only the person's own lists, and only those with something in them:
 	// nothing about the workspace itself is in the main nav.
-	kinds := map[string]bool{"actions": true, "files": true, "notes": true, "projects": true, "tasks": true}
+	kinds := map[string]bool{"Actions": true, "Files": true, "Notes": true, "Projects": true, "Tasks": true}
 	for _, l := range links {
 		if !kinds[htmltest.Text(l)] {
 			t.Errorf("the header should carry only content types, got %q", htmltest.Text(l))

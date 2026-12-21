@@ -25,7 +25,7 @@ func (f face) Crumbs(listHref, listLabel, here string, dot int) template.HTML {
 func (f face) DotOf(typeName string) int  { return f.dotOf(typeName) }
 func (f face) Listed(t *schema.Type) bool { return f.listed(t) }
 func (f face) H24() bool                  { return f.h24() }
-func (f face) CSS() []byte                { return f.css }
+func (f face) CSS() []byte                { return f.css.plain }
 func (f face) Request(method, path string, form url.Values, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	return f.request(method, path, form, cookies...)
 }

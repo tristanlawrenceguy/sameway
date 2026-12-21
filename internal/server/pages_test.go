@@ -258,9 +258,9 @@ func TestListingPageHeadingsAreCapitalized(t *testing.T) {
 	}
 }
 
-// TestNavLinksStayLowercase ensures that only the page heading is capitalized;
-// nav link labels remain lowercase as they call schema.Plural() directly.
-func TestNavLinksStayLowercase(t *testing.T) {
+// TestNavLinksAreNamedAsTheirPagesAre: a list is named in the sidebar as its
+// page is headed, Notes, and reads as one with Today and Search beside it.
+func TestNavLinksAreNamedAsTheirPagesAre(t *testing.T) {
 	t.Parallel()
 	_, h := newApp(t)
 	doc := parse(t, get(t, h, "/t/note"))
@@ -269,15 +269,14 @@ func TestNavLinksStayLowercase(t *testing.T) {
 	for _, a := range doc.WithAttr("aria-current", "page") {
 		current = append(current, htmltest.Text(a))
 	}
-	if len(current) != 1 || current[0] != "notes" {
-		t.Errorf("nav link text should be lowercase \"notes\", got %v", current)
+	if len(current) != 1 || current[0] != "Notes" {
+		t.Errorf("the sidebar should name the list \"Notes\", as its heading does, got %v", current)
 	}
 
-	// The other nav links (non-current) must also be lowercase.
 	for _, a := range doc.WithAttr("href", "/t/activity") {
 		text := htmltest.Text(a)
-		if text != "activities" {
-			t.Errorf("/t/activity nav link = %q, want \"activities\"", text)
+		if text != "Activities" {
+			t.Errorf("/t/activity nav link = %q, want \"Activities\"", text)
 		}
 	}
 }

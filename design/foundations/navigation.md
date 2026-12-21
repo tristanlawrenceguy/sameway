@@ -47,6 +47,13 @@ page. It is built in `internal/server/nav_nest.go` and
   on every page ([WCAG 3.2.3](https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html)).
   Left, labelled in words and always in view, the way vertical
   navigation is easiest to scan ([NN/g, vertical navigation](https://www.nngroup.com/articles/vertical-nav/)).
+- **Named as its page is.** A list is "Notes" in the sidebar, as its
+  page is headed and as Today and Search beside it are written; a name
+  the person gave a list stays as they wrote it.
+- **A row that runs on says so.** On a narrow screen the links run in
+  one row and scroll sideways; a soft shade at the edge there is more
+  past, gone at the row's end, is the sign of it. A word cut in half at
+  the edge was the only one before.
 - **Named landmarks.** "Main" for the lists and "This workspace" for the
   rest, so the two navigations are told apart in a landmark list without
   repeating the word navigation, which the role already says.

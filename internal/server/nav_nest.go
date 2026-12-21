@@ -27,7 +27,13 @@ func (s *Server) navList(r *http.Request, t *schema.Type) render.NavItem {
 	href := "/t/" + t.Name
 	sub, here := s.nested(r, t)
 	in := !here && strings.HasPrefix(r.URL.Path, href+"/")
-	link := s.part(ui.Link{Href: href, Label: t.NavLabel(), Current: r.URL.Path == href, Within: in})
+	// A list is named in the sidebar as its page is headed, Notes, beside
+	// Today and Search; a name the person gave it stays as they wrote it.
+	label := t.NavLabel()
+	if t.Label == "" {
+		label = upperFirst(label)
+	}
+	link := s.part(ui.Link{Href: href, Label: label, Current: r.URL.Path == href, Within: in})
 	return render.NavItem{HTML: link, Dot: s.dotOf(t.Name), Sub: sub}
 }
 

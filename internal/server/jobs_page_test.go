@@ -29,23 +29,29 @@ func TestTheOwnerSeesTheBackgroundWork(t *testing.T) {
 			ran <- true
 			return errors.New("the folder is not there any more")
 		}},
+		// Not set up: it has nothing to do, and is named, not reported on.
+		runner.Job{Name: "Telegram messages answered", Every: time.Hour, Wait: true, On: func() bool { return false }, Run: func(context.Context, time.Time) error { return nil }},
 	)
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	a.Jobs.Start(ctx)
 	<-ran
 	<-ran
-	f.BlockUntil(2)
+	f.BlockUntil(3)
 
 	page := get(t, h, "/help").Body.String()
 	for _, want := range []string{
 		`<h2 id="help-jobs">Work in the background</h2>`,
 		"Reminders ring: every 5 seconds. Last ran today at 2pm, and went well. Next today at 2pm.",
 		"Daily copy in the cloud folder: every hour. Last ran today at 2pm, and went wrong: the folder is not there any more. Next today at 3pm.",
+		"1 more starts once what they are for is set up: Telegram messages answered.",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("Help says %q\n%.4000s", want, page)
 		}
+	}
+	if strings.Contains(page, "Telegram messages answered: every") {
+		t.Error("a job for something not set up is reported on as if it were at work")
 	}
 	editor := records.Visitor{Name: "Hana", Login: "hana@example.com", Access: records.Edit}
 	if theirs := as(t, h, editor, http.MethodGet, "/help", "", "").Body.String(); strings.Contains(theirs, "help-jobs") {
@@ -62,7 +68,7 @@ func TestTheOwnerSeesTheBackgroundWork(t *testing.T) {
 		} `json:"jobs"`
 	}
 	res := get(t, h, "/api/jobs")
-	if err := json.Unmarshal(res.Body.Bytes(), &got); err != nil || len(got.Jobs) != 2 {
+	if err := json.Unmarshal(res.Body.Bytes(), &got); err != nil || len(got.Jobs) != 3 {
 		t.Fatalf("GET /api/jobs: %v %s", err, res.Body.String())
 	}
 	if j := got.Jobs[1]; j.Every != 3600 || j.Runs != 1 || j.LastError != "the folder is not there any more" || j.NextRun == "" {

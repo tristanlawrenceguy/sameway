@@ -24,6 +24,9 @@ type Status struct {
 	// LastErr is what went wrong in the last run, "" when it went well.
 	LastErr string    `json:"last_error,omitempty"`
 	NextRun time.Time `json:"next_run,omitzero"`
+	// Waiting is true for a job whose On says what it is for is not set
+	// up, and whose last run did not go wrong: it has nothing to do yet.
+	Waiting bool `json:"waiting,omitempty"`
 }
 
 // entry is a job and what is known about it.
@@ -60,10 +63,12 @@ func (e *entry) setNext(t time.Time) {
 }
 
 func (e *entry) status() Status {
+	off := e.job.On != nil && !e.job.On() // asked before the lock: it may read the store
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	s := e.st
 	s.Name, s.Every, s.Scheduled = e.job.Name, e.job.Every, e.job.Next != nil
+	s.Waiting = off && s.LastErr == ""
 	return s
 }
 

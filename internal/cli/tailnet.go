@@ -60,8 +60,8 @@ func joinTailnet(out io.Writer, a *app.App, h http.Handler, srv *server.Server) 
 		return n.client
 	}
 	return []runner.Job{
-		{Name: "Tailscale, as the workspace's settings say", Every: 2 * time.Second, Run: n.follow},
-		{Name: "Copies on your other computers kept in step", Every: 3 * time.Second, Wait: true, Run: func(ctx context.Context, _ time.Time) error {
+		{Name: "Tailscale, as the workspace's settings say", Every: 2 * time.Second, On: func() bool { return strings.TrimSpace(a.Workspace.Config.Tailnet.Name) != "" }, Run: n.follow},
+		{Name: "Copies on your other computers kept in step", Every: 3 * time.Second, Wait: true, On: func() bool { return len(peers.Peers(a.Workspace.Config.Tailnet.Peers)) > 0 }, Run: func(ctx context.Context, _ time.Time) error {
 			return n.keepInStep(ctx, srv)
 		}},
 	}

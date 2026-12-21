@@ -30,7 +30,7 @@ type Server struct {
 	// routesMux is the route table without the not-found answer around it.
 	routesMux *http.ServeMux
 	app       *app.App
-	css, js   []byte
+	css, js   asset // the stylesheet and the page script; assets.go
 	mux       *http.ServeMux
 	turns     turns
 	fleet     *Fleet
@@ -51,7 +51,7 @@ type Server struct {
 
 // New builds the handler for an app.
 func New(a *app.App) *Server {
-	s := &Server{app: a, css: []byte(a.Registry.CSS()), js: []byte(a.Registry.JS()), mux: http.NewServeMux()}
+	s := &Server{app: a, css: newAsset("text/css; charset=utf-8", a.Registry.CSS()), js: newAsset("text/javascript; charset=utf-8", a.Registry.JS()), mux: http.NewServeMux()}
 	s.media = media.New(face{s})
 	s.exchange = exchange.New(face{s})
 	s.connect = connect.New(face{s})
@@ -78,12 +78,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fresh()
 		s.serve(w, r) // a page's actions are an agent's too; see agents.go
 	}
-}
-
-func (s *Server) stylesheet(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(s.css)
 }
 
 // page renders a body inside the site layout with the shared navigation.

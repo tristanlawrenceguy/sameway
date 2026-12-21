@@ -45,6 +45,9 @@ func (s *Server) bot() (telegram.Bot, bool) {
 	return telegram.Bot{Token: token, HTTP: s.app.Automate.HTTP}, token != ""
 }
 
+// hasBot says whether a Telegram bot is connected.
+func (s *Server) hasBot() bool { _, ok := s.bot(); return ok }
+
 func (s *Server) telegramPage(w http.ResponseWriter, r *http.Request) {
 	esc := template.HTMLEscapeString
 	var b strings.Builder

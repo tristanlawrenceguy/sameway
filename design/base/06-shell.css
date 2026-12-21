@@ -20,8 +20,10 @@
 .sw-header {
     z-index: 5;
     padding: var(--sw-space-3) var(--sw-space-4);
-    background: color-mix(in srgb, var(--sw-color-bg-muted) 92%, transparent);
-    backdrop-filter: saturate(1.4) blur(10px);
+    /* Flat: on a narrow screen it scrolls away with the page, so nothing
+       passes under it, and the shade on a row that runs on (below) is
+       covered in exactly this colour. */
+    background: var(--sw-color-bg-muted);
     border-bottom: 1px solid var(--sw-color-border);
     pointer-events: none;
 }
@@ -42,6 +44,19 @@
 .sw-header__brand + .sw-nav { flex: 1 1 0; }
 .sw-nav ul { list-style: none; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: var(--sw-space-1); margin: 0; padding: 0; }
 .sw-nav li { flex: none; }
+/* A row that runs past the edge says so: a soft shade at the side there
+   is more on, gone once the row is scrolled to its end. The first two
+   layers move with the links and cover the shade at each end; the last
+   two stay at the edges, a pixel in so none shows past the cover where
+   the row starts between two pixels. Without it "Workspaces" cut to "Work" at the
+   edge of a phone was the only sign that Help was further along. */
+.sw-nav ul {
+    background:
+        linear-gradient(to right, var(--sw-color-bg-muted) 40%, transparent) left -1px center / 2rem 100% no-repeat local,
+        linear-gradient(to left, var(--sw-color-bg-muted) 40%, transparent) right -1px center / 2rem 100% no-repeat local,
+        linear-gradient(to right, color-mix(in srgb, var(--sw-color-fg) 28%, transparent), transparent) left 1px center / 0.625rem 100% no-repeat scroll,
+        linear-gradient(to left, color-mix(in srgb, var(--sw-color-fg) 28%, transparent), transparent) right 1px center / 0.625rem 100% no-repeat scroll;
+}
 /* A list's own records under its item (ui.nest), in the sidebar only: the
    bar along the top has no room, and the list's page names them all. */
 .sw-nav .sw-nav__sub { display: none; }
@@ -121,13 +136,13 @@ h1.sw-dotted::before { width: 1.125rem; height: 1.125rem; margin-right: var(--sw
     grid-row: 1 / -1; grid-column: 1;
     height: 100dvh; overflow-y: auto;
     padding: var(--sw-space-6) var(--sw-space-3);
-    background: var(--sw-color-bg-muted); backdrop-filter: none;
+    background: var(--sw-color-bg-muted);
     border-bottom: 0; border-right: 1px solid var(--sw-color-border);
   }
   .sw-header__brand + .sw-nav { flex: none; }
   .sw-header__inner { width: auto; margin: 0; height: 100%; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--sw-space-6); }
   .sw-header__brand { padding-inline: var(--sw-space-3); }
-  .sw-nav ul { flex-direction: column; flex-wrap: nowrap; overflow-x: visible; gap: 2px; }
+  .sw-nav ul { flex-direction: column; flex-wrap: nowrap; overflow-x: visible; gap: 2px; background: none; }
   .sw-nav--more { margin-top: auto; }
   .sw-nav .sw-nav__sub { display: flex; margin-top: 2px; padding-left: var(--sw-space-6); }
   .sw-strip--header { justify-content: flex-start; align-self: stretch; }
