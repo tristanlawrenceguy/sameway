@@ -142,7 +142,14 @@ func (s *Server) blockItem(blk *store.Record, convo *conversation) string {
 		fmt.Fprintf(&b, `<p class="sw-visually-hidden">%s</p>`, word)
 	}
 	b.WriteString(web.WithBlock(string(body), "block-"+v.ID))
-	fmt.Fprintf(&b, `<div class="sw-bar sw-quiet">%s%s</div></li>`, v.Expand, v.Remove)
+	// In the bar along the top or bottom, a block keeps the way to its own
+	// page, where Remove is: two controls there took a row of a phone's
+	// header to themselves (regions.go, focus.go).
+	remove := v.Remove
+	if inBar(blk) {
+		remove = ""
+	}
+	fmt.Fprintf(&b, `<div class="sw-bar sw-quiet">%s%s</div></li>`, v.Expand, remove)
 	return b.String()
 }
 

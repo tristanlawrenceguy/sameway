@@ -49,6 +49,23 @@ the top of the content for good, and a tap meant for a title would land on
 Remove. Where it fades, focus inside a block's content does not reveal the
 bar, for the same reason; it shows when focus reaches it, one Tab later.
 
+## In a bar, one control
+
+A block in the bar along the top or the bottom offers Expand alone, and
+Remove is on the block's own page, where Expand leads. Two controls in a
+bar took a row of a phone's header to themselves: 52 of its 239 pixels,
+and at 400% zoom, where the screen is 256 pixels tall, most of what was
+left. With one, the block and its control share a line from 360 pixels
+wide up to the sidebar, and the header is 191. Nothing is lost: WCAG's
+Reflow says content moved is not content lost "so long as users are
+still able to access the content", and the way there is a link by name,
+`Expand Search`, then a button by name, `Remove Search`, for a keyboard,
+a screen reader and an agent alike. A block on the page itself keeps
+both where it is. Not done instead: a More disclosure (the controls
+leave the accessibility tree while it is closed, so an agent cannot find
+Remove until it opens something it has no reason to), and an edit mode
+(a state to discover, against "there is no edit page" above).
+
 ## Compact labels, complete names
 
 A control in a quiet bar shows one word. The rest of its name is real text

@@ -73,7 +73,9 @@ func (s *Server) focusPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// A list or a calendar can be taken away as it is shown; see export_all.go.
-	b.WriteString(`<div class="sw-focus__body"` + dot + focusMeasured(r, rec) + `>` + string(body) + string(s.exchange.BlockExport(comp.Manifest.Name, props)) + `</div></div>`)
+	b.WriteString(`<div class="sw-focus__body"` + dot + focusMeasured(r, rec) + `>` + string(body) + string(s.exchange.BlockExport(comp.Manifest.Name, props)) + `</div>`)
+	b.WriteString(s.focusRemove(rec, blockName(name, raw), convo))
+	b.WriteString(`</div>`)
 
 	// The block is the page now, so the panes leave it out: shown twice, it
 	// would be two landmarks with one name.
@@ -148,4 +150,15 @@ func title(name string, props map[string]any) (string, bool) {
 		}
 	}
 	return strings.ToUpper(name[:1]) + name[1:], false
+}
+
+// focusRemove is Remove on a block's own page: taking it off its page is
+// here too, and for a block in the header or footer bar only here. One
+// Undo brings it back. Someone who may only look is not offered it.
+func (s *Server) focusRemove(rec *store.Record, label string, convo *conversation) string {
+	if convo.LookOnly {
+		return ""
+	}
+	return `<div class="sw-bar">` + string(s.form(ui.Form{Action: "/canvas/" + rec.ID + "/delete", From: records.CanvasPath(canvasOf(rec.Fields)),
+		Button: &ui.Button{Label: "Remove", Context: label, Variant: ui.Quiet}})) + `</div>`
 }

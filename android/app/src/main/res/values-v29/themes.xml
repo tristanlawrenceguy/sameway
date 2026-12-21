@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light or dark as the phone is, so the pages, which follow
+     prefers-color-scheme, are dark when everything else is. -->
+<resources>
+    <style name="SamewayTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
+</resources>
