@@ -60,7 +60,7 @@ func (s *Server) BackgroundJobs() []runner.Job {
 		{Name: "Search by meaning kept current", Every: 2 * time.Minute, Run: func(ctx context.Context, _ time.Time) error {
 			return s.refreshMeaning(ctx) // search_meaning.go: when an embedding model is here
 		}},
-		{Name: "Telegram messages answered", Every: time.Second, Wait: true, On: s.hasBot, Run: s.KeepTelegram}, // telegram.go: waits for news each look
+		{Name: "Telegram messages answered", Every: time.Second, Wait: true, On: s.channels.HasBot, Run: s.KeepTelegram}, // channels/telegram.go: waits for news each look
 		{Name: "Payments followed until paid", Every: 5 * time.Minute, Wait: true, On: s.hasStripe, Run: func(ctx context.Context, _ time.Time) error {
 			return s.app.Chat.FollowPayments(ctx) // chat/payments.go
 		}},

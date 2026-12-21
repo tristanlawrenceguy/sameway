@@ -8,6 +8,7 @@ import (
 
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
+	"github.com/tristanlawrenceguy/sameway/internal/server/channels"
 )
 
 // Publishing is what anyone on the internet may read, with no login, at
@@ -69,7 +70,7 @@ func (s *Server) Public(mcp http.Handler) http.Handler {
 		// the same way: pages for the one, MCP for the other.
 		// Asking for a time is the one thing the internet may send; it
 		// only ever waits for the owner's yes (book.go).
-		case r.URL.Path == bookPath && pub.Book, r.URL.Path == questionPath && pub.Any(), strings.HasPrefix(r.URL.Path, requestPrefix), strings.HasPrefix(r.URL.Path, offerPrefix), r.URL.Path == callsPrefix+"voice", r.URL.Path == callsPrefix+"text", strings.HasPrefix(r.URL.Path, phoneAskPrefix),
+		case r.URL.Path == bookPath && pub.Book, r.URL.Path == questionPath && pub.Any(), strings.HasPrefix(r.URL.Path, requestPrefix), strings.HasPrefix(r.URL.Path, offerPrefix), r.URL.Path == channels.CallsPrefix+"voice", r.URL.Path == channels.CallsPrefix+"text", strings.HasPrefix(r.URL.Path, channels.PhoneAskPrefix),
 			r.URL.Path == agentCardPath || r.URL.Path == llmsPath || r.URL.Path == a2aPath: // agents_front.go
 			s.ServeHTTP(w, r)
 			return

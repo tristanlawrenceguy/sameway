@@ -1,4 +1,4 @@
-package server
+package channels
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/records"
 	"github.com/tristanlawrenceguy/sameway/internal/twilio"
 	"github.com/tristanlawrenceguy/sameway/internal/ui"
+	"github.com/tristanlawrenceguy/sameway/internal/web"
 )
 
 // Phone calls, as one more way in: the owner's Twilio number sends each
@@ -25,19 +26,19 @@ import (
 // the caller hears "one moment", since Twilio waits only seconds for one.
 
 const (
-	callsPrefix = "/calls/"
-	callsPost   = "POST /calls/voice"
+	CallsPrefix = "/calls/"
+	VoicePost   = "POST /calls/voice"
 	twilioSID   = "twilio:sid"
 	twilioToken = "twilio:token"
 )
 
-func (s *Server) twilio() (twilio.Account, bool) {
+func (s *Service) twilio() (twilio.Account, bool) {
 	a := twilio.Account{SID: s.keys().Get(twilioSID), Token: s.keys().Get(twilioToken), HTTP: s.app.Automate.HTTP}
 	return a, a.SID != "" && a.Token != ""
 }
 
-// twilioConnected says whether calls are answered.
-func (s *Server) twilioConnected() bool {
+// TwilioConnected says whether calls are answered.
+func (s *Service) TwilioConnected() bool {
 	_, ok := s.twilio()
 	return ok
 }
@@ -57,31 +58,31 @@ type calls struct {
 	all map[string]*call
 }
 
-func (s *Server) calls() *calls {
+func (s *Service) calls() *calls {
 	return s.app.Store.Keep(callsKey{}, func() any { return &calls{all: map[string]*call{}} }).(*calls)
 }
 
-func (s *Server) callsPage(w http.ResponseWriter, r *http.Request) {
+func (s *Service) callsPage(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	if _, ok := s.twilio(); ok {
-		if at := s.internetAt(r); at != "" { // question.go
+		if at := s.InternetAt(r); at != "" { // question.go
 			b.WriteString(`<p>Connected to Twilio. In Twilio, under your number's voice settings, set "A call comes in" to this webhook, with POST:</p><p><code>` + template.HTMLEscapeString(at+"/calls/voice") + `</code></p><p>And to have texts answered too, under its messaging settings, set "A message comes in" to:</p><p><code>` + template.HTMLEscapeString(at+"/calls/text") + `</code></p><p>It is reached from the internet while something is published.</p>`)
 		} else {
 			b.WriteString(`<p>Connected to Twilio. Calls reach your assistant from the internet, so publish something first. The address to give Twilio is then here.</p>`)
 		}
-		b.WriteString(string(s.form(ui.Form{Action: "/calls/off", Button: &ui.Button{Label: "Stop answering calls", Variant: ui.Secondary}})))
-		s.page(w, r, "Calls", template.HTML(b.String()), pageOptions{})
+		b.WriteString(string(s.Form(ui.Form{Action: "/calls/off", Button: &ui.Button{Label: "Stop answering calls", Variant: ui.Secondary}})))
+		s.Page(w, r, "Calls", template.HTML(b.String()), web.PageOptions{})
 		return
 	}
 	b.WriteString(`<ol class="sw-stack"><li>Get a phone number from <a class="sw-link" href="https://www.twilio.com/console">Twilio</a>.</li><li>Copy your Account SID and Auth token from its console.</li><li>Paste them here.</li></ol>`)
-	b.WriteString(string(s.form(ui.Form{Action: "/calls/connect", Class: "sw-stack",
-		Body: s.part(ui.TextField{Label: "Account SID", Name: "sid", Required: true}) +
-			s.part(ui.TextField{Label: "Auth token", Name: "token", Required: true, Hint: "It stays on this computer, in your keys."}),
+	b.WriteString(string(s.Form(ui.Form{Action: "/calls/connect", Class: "sw-stack",
+		Body: s.Part(ui.TextField{Label: "Account SID", Name: "sid", Required: true}) +
+			s.Part(ui.TextField{Label: "Auth token", Name: "token", Required: true, Hint: "It stays on this computer, in your keys."}),
 		Button: &ui.Button{Label: "Connect"}})))
-	s.page(w, r, "Calls", template.HTML(b.String()), pageOptions{Lede: "Your assistant answers your phone number."})
+	s.Page(w, r, "Calls", template.HTML(b.String()), web.PageOptions{Lede: "Your assistant answers your phone number."})
 }
 
-func (s *Server) callsConnect(w http.ResponseWriter, r *http.Request) {
+func (s *Service) callsConnect(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	acct := twilio.Account{SID: strings.TrimSpace(r.PostForm.Get("sid")), Token: strings.TrimSpace(r.PostForm.Get("token")), HTTP: s.app.Automate.HTTP}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -94,24 +95,24 @@ func (s *Server) callsConnect(w http.ResponseWriter, r *http.Request) {
 		err = s.keys().Save(twilioToken, acct.Token)
 	}
 	if err != nil {
-		s.failed(w, r, "Not connected", err, "/calls")
+		s.Failed(w, r, "Not connected", err, "/calls")
 		return
 	}
-	s.tellAt(w, r, outcome{Title: "Twilio connected", Text: "Set your number's voice webhook to the address on this page."}, "/calls")
+	s.TellAt(w, r, web.Outcome{Title: "Twilio connected", Text: "Set your number's voice webhook to the address on this page."}, "/calls")
 }
 
-func (s *Server) callsOff(w http.ResponseWriter, r *http.Request) {
+func (s *Service) callsOff(w http.ResponseWriter, r *http.Request) {
 	s.keys().Save(twilioSID, "")
 	s.keys().Save(twilioToken, "")
-	s.tellAt(w, r, outcome{Title: "Calls no longer answered", Text: "Your number is Twilio's to answer again."}, "/calls")
+	s.TellAt(w, r, web.Outcome{Title: "Calls no longer answered", Text: "Your number is Twilio's to answer again."}, "/calls")
 }
 
 // voice answers one step of a call, as TwiML.
-func (s *Server) voice(w http.ResponseWriter, r *http.Request) {
+func (s *Service) voice(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	acct, ok := s.twilio()
 	if !ok || !acct.Signed("https://"+r.Host+r.URL.RequestURI(), r.PostForm, r.Header.Get("X-Twilio-Signature")) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"said": "not a call: only Twilio, signed with the owner's token, is taken here"})
+		web.WriteJSON(w, http.StatusForbidden, map[string]any{"said": "not a call: only Twilio, signed with the owner's token, is taken here"})
 		return
 	}
 	sid, heard := r.PostForm.Get("CallSid"), strings.TrimSpace(r.PostForm.Get("SpeechResult"))
@@ -156,11 +157,11 @@ func (s *Server) voice(w http.ResponseWriter, r *http.Request) {
 // who says nothing hears it once more, for whoever needs longer or did
 // not catch it, before goodbye.
 func listen(say, again string) string {
-	return gather(callsPrefix+"voice", say) + gather(callsPrefix+"voice", again) + `<Say>Goodbye.</Say>`
+	return gather(CallsPrefix+"voice", say) + gather(CallsPrefix+"voice", again) + `<Say>Goodbye.</Say>`
 }
 
 // answerCall works out what to say to a caller, as a visitor's answer.
-func (s *Server) answerCall(cs *calls, c *call, v records.Visitor, said []chat.Said) {
+func (s *Service) answerCall(cs *calls, c *call, v records.Visitor, said []chat.Said) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	answer, err := s.app.Chat.For(v).AnswerChat(ctx, "a phone call, answered aloud: a few short spoken sentences, no lists or links. What they said was heard by speech recognition and may be wrong: say back what you understood (a day and time in words), so they can put it right, and ask them to say it again when it makes no sense", said)
@@ -189,9 +190,9 @@ func twiml(w http.ResponseWriter, body string) {
 	w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?><Response>` + body + `</Response>`))
 }
 
-// callTell tells a caller what the owner answered, by text message from
+// CallTell tells a caller what the owner answered, by text message from
 // the number they rang.
-func (s *Server) callTell(v records.Visitor, text string) bool {
+func (s *Service) CallTell(v records.Visitor, text string) bool {
 	from, to, ok := strings.Cut(strings.TrimPrefix(v.Login, "call:"), "|")
 	acct, connected := s.twilio()
 	if v.Device != "phone" || !ok || !connected {

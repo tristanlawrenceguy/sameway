@@ -14,7 +14,7 @@ import (
 // The assistant phones a business, from the owner's Twilio number, to
 // ask one question the owner agreed to word for word: are you open on
 // Sunday, do you have it in stock. The call follows a fixed script, said
-// by the server (server/phone_ask.go): it is an AI calling for the owner,
+// by the server (server/channels/phone_ask.go): it is an AI calling for the owner,
 // the question, and thank you. There is no conversation beyond it, and
 // what they answer is kept and told to the owner as their words, never
 // read by a model with tools. The owner's yes and the script are the

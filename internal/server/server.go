@@ -17,6 +17,7 @@ import (
 	"github.com/tristanlawrenceguy/sameway/internal/schema"
 	"github.com/tristanlawrenceguy/sameway/internal/server/agenda"
 	"github.com/tristanlawrenceguy/sameway/internal/server/api"
+	"github.com/tristanlawrenceguy/sameway/internal/server/channels"
 	"github.com/tristanlawrenceguy/sameway/internal/server/connect"
 	"github.com/tristanlawrenceguy/sameway/internal/server/exchange"
 	"github.com/tristanlawrenceguy/sameway/internal/server/inbox"
@@ -40,6 +41,7 @@ type Server struct {
 	media     *media.Service                // files, recordings and meetings; internal/server/media
 	exchange  *exchange.Service             // imports and exports; internal/server/exchange
 	connect   *connect.Service              // connecting the assistant to a model; internal/server/connect
+	channels  *channels.Service             // Telegram, phone calls and text messages; internal/server/channels
 	inbox     *inbox.Service                // email in and what waits to be sorted; internal/server/inbox
 	api       *api.Service                  // the JSON API for agents; internal/server/api
 	agenda    *agenda.Service               // Today, the brief and the weekly review; internal/server/agenda
@@ -55,6 +57,7 @@ func New(a *app.App) *Server {
 	s.media = media.New(face{s})
 	s.exchange = exchange.New(face{s})
 	s.connect = connect.New(face{s})
+	s.channels = channels.New(face{s})
 	s.inbox = inbox.New(face{s})
 	s.api = api.New(face{s})
 	s.agenda = agenda.New(face{s})

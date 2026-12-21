@@ -1,4 +1,4 @@
-package server_test
+package channels_test
 
 import (
 	"encoding/json"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/tristanlawrenceguy/sameway/internal/server"
+	"github.com/tristanlawrenceguy/sameway/internal/server/servertest"
 	"github.com/tristanlawrenceguy/sameway/internal/twilio"
 )
 
@@ -24,7 +25,7 @@ func TestPhoneABusinessWithOneQuestion(t *testing.T) {
 	a, h := newAppAt(t, tonight)
 	internet := h.(*server.Server).Public(nil)
 	tw := &fakeTwilio{}
-	a.Automate.HTTP = &http.Client{Transport: served{tw}}
+	a.Automate.HTTP = &http.Client{Transport: servertest.Served{H: tw}}
 	a.Chat.Address = func() string { return "https://example.com" }
 	rang := make(chan string, 4)
 	h.(*server.Server).OnRing(func(title, text, _ string) { rang <- title + ": " + text })
