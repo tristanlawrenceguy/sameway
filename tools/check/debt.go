@@ -10,34 +10,14 @@ package main
 // longFuncs are non-test functions over MaxFuncLines, keyed by package
 // directory and Name or Recv.Name, with their length when the cap came in
 // (2026-10-08, updated at the merge with main that day). check fails if one grows.
-var longFuncs = map[string]int{
-	"internal/app.Description.part":        95,
-	"internal/chat.Service.sendTurn":       98,
-	"internal/chat.Service.writeUpMeeting": 83,
-	"internal/cli.ctx.contentCmd":          97,
-	"internal/convert.pptx":                91,
-	"internal/discover.Browse":             115,
-	"internal/llm.OpenAI.Stream":           86,
-	"internal/look.problems":               102,
-	"internal/render.chartShapeAt":         90,
-	"internal/schema.Set.Complete":         92,
-	"internal/schema.coerce":               102,
-	"internal/server.Server.detailPage":    120,
-	"internal/server.Server.narrowLog":     106,
-	"internal/soundtrack.readMKV":          83,
-	"internal/speech.SplitWAV":             110,
-	"internal/track.Summarise":             87,
-}
+// None is left: a function that passes the cap is shortened or split.
+var longFuncs = map[string]int{}
 
 // splitByName are files named for being split by size (*_more, *_extra,
 // *_helpers) from before the rule. Renaming one for what it does, or
-// folding it back where it belongs, takes it out of this list.
-var splitByName = map[string]bool{
-	"internal/server/detail_attributes_extra_test.go": true,
-	"internal/server/outcome_helpers_test.go":         true,
-	"internal/server/record_props_extra_test.go":      true,
-	"internal/server/said_test_helpers_test.go":       true,
-}
+// folding it back where it belongs, takes it out of this list. None is
+// left.
+var splitByName = map[string]bool{}
 
 // wallClock are files under clockDirs that read time.Now() where the app's
 // clock belongs, with how many times, when the rule came in (2026-10-10).

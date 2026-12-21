@@ -56,27 +56,9 @@ func (s *Service) writeUpMeeting(eventID, fileID, summary string, decisions, tas
 		return fail("give the event of the meeting, or the recording to make one for; find_records on event or on file")
 	}
 	var batch []records.BatchItem
-	var event map[string]any
-	if eventID != "" {
-		rec, err := s.Store.Get(records.EventType, eventID)
-		if err != nil {
-			return fail("no event %s; find_records on event, or give only the recording to make one", eventID)
-		}
-		event = rec.Fields
-		if fileID == "" {
-			fileID, _ = event["recording"].(string)
-		}
-	}
-	var heard []convert.Cue
-	var recordingTitle string
-	if fileID != "" {
-		file, err := s.Store.Get(records.FileType, fileID)
-		if err != nil {
-			return fail("no file %s; find_records on file for the recording", fileID)
-		}
-		recordingTitle, _ = file.Fields["title"].(string)
-		text, _ := file.Fields["text"].(string)
-		heard = convert.FromTranscript(text)
+	event, fileID, heard, recordingTitle, wrong := s.meetingSources(eventID, fileID)
+	if wrong != nil {
+		return *wrong
 	}
 	said := func(at string) string { return moment(fileID, heard, at) }
 
@@ -133,6 +115,34 @@ func (s *Service) writeUpMeeting(eventID, fileID, summary string, decisions, tas
 	title, _ := event["title"].(string)
 	return toolResult{text: fmt.Sprintf("wrote up %s, with its tasks shown, at %s: the summary, %s and %s, each linked to where it was said.",
 		title, c.Href, schema.Count(len(lines), "decision"), schema.Count(made, "task")), change: &c}
+}
+
+// meetingSources reads what a write-up is made from: the event, when one
+// is given, and the recording (the one given, else the event's) with what
+// was heard in it. wrong says which of them is not there.
+func (s *Service) meetingSources(eventID, fileID string) (event map[string]any, file string, heard []convert.Cue, recordingTitle string, wrong *toolResult) {
+	if eventID != "" {
+		rec, err := s.Store.Get(records.EventType, eventID)
+		if err != nil {
+			r := fail("no event %s; find_records on event, or give only the recording to make one", eventID)
+			return nil, "", nil, "", &r
+		}
+		event = rec.Fields
+		if fileID == "" {
+			fileID, _ = event["recording"].(string)
+		}
+	}
+	if fileID != "" {
+		rec, err := s.Store.Get(records.FileType, fileID)
+		if err != nil {
+			r := fail("no file %s; find_records on file for the recording", fileID)
+			return nil, "", nil, "", &r
+		}
+		recordingTitle, _ = rec.Fields["title"].(string)
+		text, _ := rec.Fields["text"].(string)
+		heard = convert.FromTranscript(text)
+	}
+	return event, fileID, heard, recordingTitle, nil
 }
 
 // recordBatch is the write-up as one change, for the log and its Undo.

@@ -39,79 +39,11 @@ func (d Description) part(part, name string, full bool) (any, error) {
 		}
 		return nil, fmt.Errorf("describe has no part, component, type, tool, route or arrangement named %q; the parts are %s, and the index (GET /api/describe, or describe with no arguments) names the rest", name, strings.Join(Parts, ", "))
 	}
-	var items []string
-	var found any
-	switch part {
-	case "llm":
-		if name == "" {
-			return d.LLM, nil
-		}
-	case "routes":
-		if name == "" {
-			return d.Routes, nil
-		}
-		for k, v := range d.Routes {
-			items = append(items, k)
-			if k == name {
-				found = v
-			}
-		}
-	case "types":
-		if name == "" && full {
-			return d.Types, nil
-		}
-		if name == "" {
-			list := make([]DescribedType, len(d.Types))
-			for i, t := range d.Types {
-				t.Schema = nil
-				list[i] = t
-			}
-			return list, nil
-		}
-		for _, t := range d.Types {
-			items = append(items, t.Name)
-			if t.Name == name {
-				found = t
-			}
-		}
-	case "components":
-		if name == "" && full {
-			return d.Components, nil
-		}
-		var list []ComponentSummary
-		for _, c := range d.Components {
-			items = append(items, c.Name)
-			list = append(list, ComponentSummary{c.Name, c.Description, c.Use})
-			if c.Name == name && full {
-				found = c
-			} else if c.Name == name {
-				found = c.Compact()
-			}
-		}
-		if name == "" {
-			return list, nil
-		}
-	case "arrangements":
-		if name == "" {
-			return d.Arrangements, nil
-		}
-		for _, a := range d.Arrangements {
-			items = append(items, a.Name)
-			if a.Name == name {
-				found = a
-			}
-		}
-	case "tools":
-		if name == "" {
-			return d.Tools, nil
-		}
-		for _, t := range d.Tools {
-			items = append(items, t.Name)
-			if t.Name == name {
-				found = t
-			}
-		}
-	default:
+	if v, ok := d.whole(part, full); ok && name == "" {
+		return v, nil
+	}
+	found, items, ok := d.named(part, name, full)
+	if !ok {
 		return nil, fmt.Errorf("describe has no part %q; the parts are %s", part, strings.Join(Parts, ", "))
 	}
 	if found == nil {
@@ -119,4 +51,87 @@ func (d Description) part(part, name string, full bool) (any, error) {
 		return nil, fmt.Errorf("describe has no %s named %q; the names are %s", strings.TrimSuffix(part, "s"), name, strings.Join(items, ", "))
 	}
 	return found, nil
+}
+
+// whole is a part with no name asked for: all of it, the types without
+// their schemas and the components as summaries unless full.
+func (d Description) whole(part string, full bool) (any, bool) {
+	switch part {
+	case "llm":
+		return d.LLM, true
+	case "routes":
+		return d.Routes, true
+	case "arrangements":
+		return d.Arrangements, true
+	case "tools":
+		return d.Tools, true
+	case "types":
+		if full {
+			return d.Types, true
+		}
+		list := make([]DescribedType, len(d.Types))
+		for i, t := range d.Types {
+			t.Schema = nil
+			list[i] = t
+		}
+		return list, true
+	case "components":
+		if full {
+			return d.Components, true
+		}
+		var list []ComponentSummary
+		for _, c := range d.Components {
+			list = append(list, ComponentSummary{c.Name, c.Description, c.Use})
+		}
+		return list, true
+	}
+	return nil, false
+}
+
+// named is the one thing of a part called name, nil when there is none,
+// with the names the part does have; ok is false for a part there is not.
+func (d Description) named(part, name string, full bool) (found any, items []string, ok bool) {
+	switch part {
+	case "llm":
+	case "routes":
+		for k, v := range d.Routes {
+			items = append(items, k)
+			if k == name {
+				found = v
+			}
+		}
+	case "types":
+		for _, t := range d.Types {
+			items = append(items, t.Name)
+			if t.Name == name {
+				found = t
+			}
+		}
+	case "components":
+		for _, c := range d.Components {
+			items = append(items, c.Name)
+			if c.Name == name && full {
+				found = c
+			} else if c.Name == name {
+				found = c.Compact()
+			}
+		}
+	case "arrangements":
+		for _, a := range d.Arrangements {
+			items = append(items, a.Name)
+			if a.Name == name {
+				found = a
+			}
+		}
+	case "tools":
+		for _, t := range d.Tools {
+			items = append(items, t.Name)
+			if t.Name == name {
+				found = t
+			}
+		}
+	default:
+		return nil, nil, false
+	}
+	return found, items, true
 }

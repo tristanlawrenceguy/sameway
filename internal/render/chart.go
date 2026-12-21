@@ -91,27 +91,7 @@ func chartShapeAt(width float64, series any, kind string, target ...any) ChartSh
 		s.Empty = true
 		return s
 	}
-	// The scale runs from zero, or from the lowest value when it is below
-	// zero, to the highest or the target: a bar is always measured from
-	// zero, down for a value under it.
-	top, low := 0.0, 0.0
-	for _, p := range points {
-		top, low = math.Max(top, p.Value), math.Min(low, p.Value)
-	}
-	if s.HasTarget && s.Target > top {
-		top = s.Target
-	}
-	if top <= 0 && low == 0 {
-		top = 1
-	}
-	step := niceStep((top - low) / 4)
-	// A count of things is never one and a half; whole values get whole
-	// gridlines, fewer of them if need be.
-	if step < 1 && wholeValues(points) {
-		step = 1
-	}
-	top = math.Ceil(top/step) * step
-	low = math.Floor(low/step) * step
+	top, low, step := chartScale(points, s)
 	span := top - low
 	plotW := width - left - chartRight
 	plotH := chartH - chartTop - chartBot
@@ -130,13 +110,7 @@ func chartShapeAt(width float64, series any, kind string, target ...any) ChartSh
 	}
 	slot := plotW / float64(len(points))
 	dense := len(points) > maxValues
-	// Labels wider than their slot, such as twelve months with their years,
-	// are thinned so they do not run into each other; the last always shows.
-	widest := 0
-	for _, p := range points {
-		widest = max(widest, len([]rune(chartLabel(p.Label))))
-	}
-	every := max(1, int(math.Ceil(float64(widest)*charW/(slot*0.9))))
+	every := labelEvery(points, charW, slot)
 	var path []string
 	for i := range s.Points {
 		p := &s.Points[i]
@@ -160,6 +134,40 @@ func chartShapeAt(width float64, series any, kind string, target ...any) ChartSh
 	}
 	s.Path = strings.Join(path, " ")
 	return s
+}
+
+// chartScale is the scale a chart is drawn on. It runs from zero, or
+// from the lowest value when it is below zero, to the highest or the
+// target: a bar is always measured from zero, down for a value under it.
+// top and low are rounded out to whole steps between gridlines.
+func chartScale(points []ChartPoint, s ChartShape) (top, low, step float64) {
+	for _, p := range points {
+		top, low = math.Max(top, p.Value), math.Min(low, p.Value)
+	}
+	if s.HasTarget && s.Target > top {
+		top = s.Target
+	}
+	if top <= 0 && low == 0 {
+		top = 1
+	}
+	step = niceStep((top - low) / 4)
+	// A count of things is never one and a half; whole values get whole
+	// gridlines, fewer of them if need be.
+	if step < 1 && wholeValues(points) {
+		step = 1
+	}
+	return math.Ceil(top/step) * step, math.Floor(low/step) * step, step
+}
+
+// labelEvery is how many points share one label. Labels wider than their
+// slot, such as twelve months with their years, are thinned so they do
+// not run into each other; the last always shows.
+func labelEvery(points []ChartPoint, charW, slot float64) int {
+	widest := 0
+	for _, p := range points {
+		widest = max(widest, len([]rune(chartLabel(p.Label))))
+	}
+	return max(1, int(math.Ceil(float64(widest)*charW/(slot*0.9))))
 }
 
 // sparkline is the line alone, for a glance or a brief size: the points of

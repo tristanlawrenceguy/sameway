@@ -13,6 +13,19 @@ import (
 // problems is the structural contract: what the tests hold every
 // component to, applied to a whole page or a fragment.
 func problems(doc *htmltest.Doc, o *Outline, page bool) []string {
+	out := refProblems(doc)
+	out = append(out, nameProblems(doc, o)...)
+	out = append(out, setUpWrong(doc)...)
+	out = append(out, headingProblems(o)...)
+	if page {
+		out = append(out, pageProblems(o)...)
+	}
+	return out
+}
+
+// refProblems are ids given twice and references to an id that is not
+// there: aria-describedby, aria-labelledby, aria-controls, a label's for.
+func refProblems(doc *htmltest.Doc) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, n := range doc.WithAttr("id", "") {
@@ -37,6 +50,15 @@ func problems(doc *htmltest.Doc, o *Outline, page bool) []string {
 			out = append(out, fmt.Sprintf("label for=%q has no target", target))
 		}
 	}
+	return out
+}
+
+// nameProblems are things with no name to be told by: a field with no
+// label, a table with no caption, a picture with no alt or a file's name
+// for one, a link or button that says nothing, and something that takes
+// focus while hidden from a screen reader.
+func nameProblems(doc *htmltest.Doc, o *Outline) []string {
+	var out []string
 	for _, tag := range []string{"input", "select", "textarea"} {
 		for _, n := range doc.Elements(tag) {
 			if t, _ := htmltest.Attr(n, "type"); tag == "input" && (t == "hidden" || t == "submit" || t == "button") {
@@ -83,7 +105,12 @@ func problems(doc *htmltest.Doc, o *Outline, page bool) []string {
 			out = append(out, fmt.Sprintf("<%s> is focusable but aria-hidden", n.Data))
 		}
 	})
-	out = append(out, setUpWrong(doc)...)
+	return out
+}
+
+// headingProblems are heading levels skipped on the way down.
+func headingProblems(o *Outline) []string {
+	var out []string
 	last := 0
 	for _, h := range o.Headings {
 		if last > 0 && h.Level > last+1 {
@@ -91,26 +118,31 @@ func problems(doc *htmltest.Doc, o *Outline, page bool) []string {
 		}
 		last = h.Level
 	}
-	if page {
-		h1 := 0
-		for _, h := range o.Headings {
-			if h.Level == 1 {
-				h1++
-			}
+	return out
+}
+
+// pageProblems are what a whole page must have and a fragment need not:
+// one h1, a main landmark and a title.
+func pageProblems(o *Outline) []string {
+	var out []string
+	h1 := 0
+	for _, h := range o.Headings {
+		if h.Level == 1 {
+			h1++
 		}
-		if h1 != 1 {
-			out = append(out, fmt.Sprintf("%d h1 headings; a page has one", h1))
-		}
-		main := false
-		for _, l := range o.Landmarks {
-			main = main || l.Role == "main"
-		}
-		if !main {
-			out = append(out, "no main landmark")
-		}
-		if o.Title == "" {
-			out = append(out, "no title")
-		}
+	}
+	if h1 != 1 {
+		out = append(out, fmt.Sprintf("%d h1 headings; a page has one", h1))
+	}
+	main := false
+	for _, l := range o.Landmarks {
+		main = main || l.Role == "main"
+	}
+	if !main {
+		out = append(out, "no main landmark")
+	}
+	if o.Title == "" {
+		out = append(out, "no title")
 	}
 	return out
 }

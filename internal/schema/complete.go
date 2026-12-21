@@ -84,62 +84,8 @@ func (s *Set) Complete(builtin *Set) {
 				t.Fields = append(t.Fields, f)
 				continue
 			}
-			// So does a field's own name in a person's words: a file page
-			// made before them said Name and Path. Its own label wins.
-			if f.Label != "" {
-				for i := range t.Fields {
-					if t.Fields[i].Name == f.Name && t.Fields[i].Label == "" {
-						t.Fields[i].Label = f.Label
-					}
-				}
-			}
-			// Names for an enum's values reach a workspace made before they
-			// were written, for the values its copy has; its own names win.
-			if len(f.Labels) > 0 {
-				for i := range t.Fields {
-					if t.Fields[i].Name == f.Name && t.Fields[i].Type == "enum" && len(t.Fields[i].Labels) == 0 {
-						t.Fields[i].Labels = map[string]string{}
-						for _, v := range t.Fields[i].Values {
-							if l, ok := f.Labels[v]; ok {
-								t.Fields[i].Labels[v] = l
-							}
-						}
-					}
-				}
-			}
-			// A value the system gives an enum of its own reaches a copy
-			// made before it: without it, an older workspace's log could
-			// not say an agent made a change, and dropped the entry.
-			if (b.Internal || b.Name == "action" && f.Name == "kind" || b.Name == "email" && f.Name == "turn") && f.Type == "enum" { // what an action can do, and whose turn it is, are the program's
-				for i := range t.Fields {
-					if t.Fields[i].Name != f.Name || t.Fields[i].Type != "enum" {
-						continue
-					}
-					for _, v := range f.Values {
-						if !slices.Contains(t.Fields[i].Values, v) {
-							t.Fields[i].Values = append(t.Fields[i].Values, v)
-						}
-					}
-				}
-			}
-			// A ref the system lists on its target's page is listed on
-			// an older copy's too: a project's tasks, from before the flag.
-			if f.Listed {
-				for i := range t.Fields {
-					if t.Fields[i].Name == f.Name && t.Fields[i].RefTo() == f.To {
-						t.Fields[i].Listed = true
-					}
-				}
-			}
-			// A field the system keeps stays the system's, whatever an
-			// older copy of the type says.
-			if f.ReadOnly {
-				for i := range t.Fields {
-					if t.Fields[i].Name == f.Name {
-						t.Fields[i].ReadOnly = true
-					}
-				}
-			}
+			// what an action can do, and whose turn it is, are the program's
+			t.completeField(f, b.Internal || b.Name == "action" && f.Name == "kind" || b.Name == "email" && f.Name == "turn")
 		}
 		// What names a record of an internal type is the system's to say
 		// too: a workspace copy of the activity log from before the
@@ -155,6 +101,68 @@ func (s *Set) Complete(builtin *Set) {
 		}
 	}
 	s.settle(builtin) // retired.go
+}
+
+// completeField brings a field the workspace's copy of a type already
+// has up to the built-in one, f, where the copy says nothing of its own.
+// ours says the field's enum values are the program's to add to.
+func (t *Type) completeField(f Field, ours bool) {
+	// So does a field's own name in a person's words: a file page
+	// made before them said Name and Path. Its own label wins.
+	if f.Label != "" {
+		for i := range t.Fields {
+			if t.Fields[i].Name == f.Name && t.Fields[i].Label == "" {
+				t.Fields[i].Label = f.Label
+			}
+		}
+	}
+	// Names for an enum's values reach a workspace made before they
+	// were written, for the values its copy has; its own names win.
+	if len(f.Labels) > 0 {
+		for i := range t.Fields {
+			if t.Fields[i].Name == f.Name && t.Fields[i].Type == "enum" && len(t.Fields[i].Labels) == 0 {
+				t.Fields[i].Labels = map[string]string{}
+				for _, v := range t.Fields[i].Values {
+					if l, ok := f.Labels[v]; ok {
+						t.Fields[i].Labels[v] = l
+					}
+				}
+			}
+		}
+	}
+	// A value the system gives an enum of its own reaches a copy
+	// made before it: without it, an older workspace's log could
+	// not say an agent made a change, and dropped the entry.
+	if ours && f.Type == "enum" {
+		for i := range t.Fields {
+			if t.Fields[i].Name != f.Name || t.Fields[i].Type != "enum" {
+				continue
+			}
+			for _, v := range f.Values {
+				if !slices.Contains(t.Fields[i].Values, v) {
+					t.Fields[i].Values = append(t.Fields[i].Values, v)
+				}
+			}
+		}
+	}
+	// A ref the system lists on its target's page is listed on
+	// an older copy's too: a project's tasks, from before the flag.
+	if f.Listed {
+		for i := range t.Fields {
+			if t.Fields[i].Name == f.Name && t.Fields[i].RefTo() == f.To {
+				t.Fields[i].Listed = true
+			}
+		}
+	}
+	// A field the system keeps stays the system's, whatever an
+	// older copy of the type says.
+	if f.ReadOnly {
+		for i := range t.Fields {
+			if t.Fields[i].Name == f.Name {
+				t.Fields[i].ReadOnly = true
+			}
+		}
+	}
 }
 
 // CheckRefs says which ref field points at a type the workspace does not

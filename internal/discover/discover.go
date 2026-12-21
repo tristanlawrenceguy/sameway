@@ -82,8 +82,7 @@ func Browse(ctx context.Context, wait time.Duration, types ...string) ([]Service
 		ask(strings.TrimSuffix(t, ".")+".local.", dnsmessage.TypePTR)
 	}
 
-	found := map[string]*Service{}
-	hosts := map[string]string{}
+	b := browsing{found: map[string]*Service{}, hosts: map[string]string{}, ask: ask}
 	deadline := time.Now().Add(wait)
 	buf := make([]byte, 65536)
 	for time.Now().Before(deadline) && ctx.Err() == nil {
@@ -92,68 +91,91 @@ func Browse(ctx context.Context, wait time.Duration, types ...string) ([]Service
 		if err != nil {
 			continue
 		}
-		var p dnsmessage.Parser
-		if _, err := p.Start(buf[:n]); err != nil {
-			continue
-		}
-		p.SkipAllQuestions()
-		// Answers, then additionals: a responder puts the SRV, TXT and A
-		// records for a service in the additional section.
-		additional := false
-		next := func() (dnsmessage.Resource, error) {
-			if !additional {
-				rr, err := p.Answer()
-				if err != dnsmessage.ErrSectionDone {
-					return rr, err
-				}
-				additional = true
-				p.SkipAllAuthorities()
+		b.read(buf[:n])
+	}
+	return b.services(), nil
+}
+
+// browsing is what one Browse has heard so far: the services by instance
+// name, the addresses by host, and the way to ask a follow-up question.
+type browsing struct {
+	found map[string]*Service
+	hosts map[string]string
+	ask   func(name string, t dnsmessage.Type)
+}
+
+// read takes every record of one answer from the network.
+func (b *browsing) read(packet []byte) {
+	var p dnsmessage.Parser
+	if _, err := p.Start(packet); err != nil {
+		return
+	}
+	p.SkipAllQuestions()
+	// Answers, then additionals: a responder puts the SRV, TXT and A
+	// records for a service in the additional section.
+	additional := false
+	next := func() (dnsmessage.Resource, error) {
+		if !additional {
+			rr, err := p.Answer()
+			if err != dnsmessage.ErrSectionDone {
+				return rr, err
 			}
-			return p.Additional()
+			additional = true
+			p.SkipAllAuthorities()
 		}
-		for {
-			rr, err := next()
-			if err != nil {
-				break
+		return p.Additional()
+	}
+	for {
+		rr, err := next()
+		if err != nil {
+			return
+		}
+		b.take(rr)
+	}
+}
+
+// take notes what one record says: a service there is, where it is
+// served, its text, or a host's address.
+func (b *browsing) take(rr dnsmessage.Resource) {
+	name := strings.TrimSuffix(rr.Header.Name.String(), ".")
+	switch body := rr.Body.(type) {
+	case *dnsmessage.PTRResource:
+		target := strings.TrimSuffix(body.PTR.String(), ".")
+		if name == "_services._dns-sd._udp.local" {
+			b.ask(target+".", dnsmessage.TypePTR)
+			return
+		}
+		entry(b.found, target, name)
+		b.ask(target+".", dnsmessage.TypeSRV)
+	case *dnsmessage.SRVResource:
+		svc := entry(b.found, name, "")
+		svc.Host = strings.TrimSuffix(body.Target.String(), ".")
+		svc.Port = int(body.Port)
+		if a, ok := b.hosts[svc.Host]; ok {
+			svc.Addr = a
+		}
+	case *dnsmessage.TXTResource:
+		svc := entry(b.found, name, "")
+		for _, t := range body.TXT {
+			if t != "" {
+				svc.Text = append(svc.Text, t)
 			}
-			name := strings.TrimSuffix(rr.Header.Name.String(), ".")
-			switch body := rr.Body.(type) {
-			case *dnsmessage.PTRResource:
-				target := strings.TrimSuffix(body.PTR.String(), ".")
-				if name == "_services._dns-sd._udp.local" {
-					ask(target+".", dnsmessage.TypePTR)
-					continue
-				}
-				svc := entry(found, target, name)
-				_ = svc
-				ask(target+".", dnsmessage.TypeSRV)
-			case *dnsmessage.SRVResource:
-				svc := entry(found, name, "")
-				svc.Host = strings.TrimSuffix(body.Target.String(), ".")
-				svc.Port = int(body.Port)
-				if a, ok := hosts[svc.Host]; ok {
-					svc.Addr = a
-				}
-			case *dnsmessage.TXTResource:
-				svc := entry(found, name, "")
-				for _, t := range body.TXT {
-					if t != "" {
-						svc.Text = append(svc.Text, t)
-					}
-				}
-			case *dnsmessage.AResource:
-				ip := net.IP(body.A[:]).String()
-				hosts[name] = ip
-				for _, svc := range found {
-					if svc.Host == name && svc.Addr == "" {
-						svc.Addr = ip
-					}
-				}
+		}
+	case *dnsmessage.AResource:
+		ip := net.IP(body.A[:]).String()
+		b.hosts[name] = ip
+		for _, svc := range b.found {
+			if svc.Host == name && svc.Addr == "" {
+				svc.Addr = ip
 			}
 		}
 	}
+}
+
+// services is what was found that says its type, by type then name.
+func (b *browsing) services() []Service {
 	var out []Service
-	for _, svc := range found {
+	for _, svc := range b.found {
 		if svc.Type == "" {
 			continue
 		}
@@ -165,7 +187,7 @@ func Browse(ctx context.Context, wait time.Duration, types ...string) ([]Service
 		}
 		return out[i].Name < out[j].Name
 	})
-	return out, nil
+	return out
 }
 
 // entry is the service for an instance name such as

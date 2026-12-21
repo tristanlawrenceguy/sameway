@@ -12,13 +12,19 @@ VERSION := dev
 endif
 LDFLAGS := -X github.com/tristanlawrenceguy/sameway/internal/update.Version=$(VERSION)
 
-.PHONY: build check test lint tokens golden a11y pages run clean
+.PHONY: build build-small check test lint tokens golden a11y pages run clean
 
 # What the debt list is held against: it only goes down from here.
 BASE ?= origin/main
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/$(BIN) ./cmd/sameway
+
+# The same program without Tailscale built in: about a third smaller
+# (61 MB for 88) and a far shorter first build. It does everything but
+# open on your other devices over a tailnet, and says so if asked to.
+build-small:
+	go build -tags notailscale -ldflags "$(LDFLAGS)" -o bin/$(BIN) ./cmd/sameway
 
 check: lint test
 

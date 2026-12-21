@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/tristanlawrenceguy/sameway/internal/when"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -122,53 +121,11 @@ func coerce(f Field, v any, now time.Time) (any, error) {
 		}
 		return s, nil
 	case "int":
-		switch n := v.(type) {
-		case int:
-			return int64(n), nil
-		case int64:
-			return n, nil
-		case float64:
-			if n != float64(int64(n)) {
-				return nil, fmt.Errorf("must be a whole number")
-			}
-			return int64(n), nil
-		case string:
-			i, err := strconv.ParseInt(strings.TrimSpace(n), 10, 64)
-			if err != nil {
-				return nil, fmt.Errorf("must be a whole number")
-			}
-			return i, nil
-		}
-		return nil, fmt.Errorf("must be a whole number")
+		return coerceInt(v)
 	case "float":
-		switch n := v.(type) {
-		case float64:
-			return n, nil
-		case int:
-			return float64(n), nil
-		case int64:
-			return float64(n), nil
-		case string:
-			x, err := strconv.ParseFloat(strings.TrimSpace(n), 64)
-			if err != nil {
-				return nil, fmt.Errorf("must be a number")
-			}
-			return x, nil
-		}
-		return nil, fmt.Errorf("must be a number")
+		return coerceFloat(v)
 	case "bool":
-		switch b := v.(type) {
-		case bool:
-			return b, nil
-		case string:
-			switch strings.ToLower(strings.TrimSpace(b)) {
-			case "true", "yes", "on", "1":
-				return true, nil
-			case "false", "no", "off", "0", "":
-				return false, nil
-			}
-		}
-		return nil, fmt.Errorf("must be true or false")
+		return coerceBool(v)
 	case "ref":
 		s, ok := v.(string)
 		if !ok {

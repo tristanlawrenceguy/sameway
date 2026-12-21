@@ -4,9 +4,7 @@ import (
 	stdcmp "cmp"
 	"crypto/sha256"
 	"encoding/hex"
-	"maps"
 	"net/url"
-	"slices"
 	"strings"
 	"time"
 
@@ -139,32 +137,7 @@ func (f logFilter) active() bool { return f.who != "" || f.kind != "" || f.when 
 // made from what is in the log, how many match in words, what is shown
 // and the way back to all of it.
 func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]*store.Record, map[string]any, logFilter) {
-	var whos, kinds []logChoice
-	seen := map[string]bool{}
-	for _, e := range all {
-		if w := s.whoOf(e); !seen["who:"+w.value] {
-			seen["who:"+w.value] = true
-			whos = append(whos, w)
-		}
-		if k := kindOf(e); k.label != "" && !seen["kind:"+k.value] {
-			seen["kind:"+k.value] = true
-			kinds = append(kinds, k)
-		}
-	}
-	// You first, then the assistant and the system, then others by name.
-	rank := map[string]int{"you": 0, "assistant": 1, "system": 2}
-	slices.SortStableFunc(whos, func(a, b logChoice) int {
-		ra, oka := rank[a.value]
-		rb, okb := rank[b.value]
-		if !oka {
-			ra = 3
-		}
-		if !okb {
-			rb = 3
-		}
-		return stdcmp.Or(stdcmp.Compare(ra, rb), strings.Compare(a.label, b.label))
-	})
-	slices.SortStableFunc(kinds, func(a, b logChoice) int { return strings.Compare(a.label, b.label) })
+	whos, kinds := s.logChoices(all) // activity_choices.go
 	whens := []logChoice{{"today", "Today"}, {"week", "Last 7 days"}}
 
 	pick := func(name string, opts []logChoice) string {
@@ -210,20 +183,7 @@ func (s *Server) narrowLog(all []*store.Record, q url.Values, now time.Time) ([]
 		sel("activity-kind", "kind", "What", "Anything", f.kind, kinds, kindSay),
 		sel("activity-when", "when", "When", "Any time", f.when, whens, whenSay),
 	}
-	// The page's other address fields, but not the page number: a new
-	// narrowing starts at its first page.
-	keep := url.Values{}
-	for name, vals := range q {
-		if name != "page" && !slices.Contains(activityParams, name) {
-			keep[name] = vals
-		}
-	}
-	var hidden []any
-	for _, name := range slices.Sorted(maps.Keys(keep)) {
-		for _, v := range keep[name] {
-			hidden = append(hidden, map[string]any{"name": name, "value": v})
-		}
-	}
+	keep, hidden := logKeep(q)
 	props := map[string]any{
 		"shape": "form", "label": "Show", "action": "/activity", "choices": choices,
 		"count": changesWords(len(out)),

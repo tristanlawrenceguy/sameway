@@ -71,6 +71,12 @@ jobs:
         run: go test ./...
       - name: Build
         run: go build -o bin/sameway ./cmd/sameway
+      # The copy without Tailscale (make build-small) keeps building, and
+      # says why it cannot join a tailnet.
+      - name: Build and test without Tailscale
+        run: |
+          go build -tags notailscale -o /dev/null ./cmd/sameway
+          go test -tags notailscale ./internal/tailnet
 
   components:
     name: components in a browser (axe, modes, reflow, spacing, keyboard)

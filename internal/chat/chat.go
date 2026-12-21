@@ -4,7 +4,6 @@ package chat
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -167,27 +166,9 @@ func (s *Service) sendTurn(ctx context.Context, canvas, text, fileID string, on 
 	if err := s.Available(); err != nil {
 		return nil, err
 	}
-	if !s.HasCanvas(canvas) {
-		return nil, fmt.Errorf("there is no canvas %q", canvas)
-	}
-	s.current = canvas
-	text = strings.TrimSpace(text)
-	if text == "" && fileID != "" {
-		text = "Here is a file."
-	}
-	if text == "" {
-		return nil, errors.New("message is empty")
-	}
-	fields := map[string]any{"role": "user", "content": text}
-	if fileID != "" {
-		fields["file"] = fileID
-	}
-	mine, err := s.message(fields)
+	text, err := s.hear(canvas, text, fileID, on)
 	if err != nil {
 		return nil, err
-	}
-	if on != nil {
-		on(Event{Kind: "said", ID: mine.ID})
 	}
 	actor, by := "human", records.VisitorOf(ctx).Who()
 	if name := automate.By(ctx); name != "" {
@@ -232,28 +213,7 @@ func (s *Service) sendTurn(ctx context.Context, canvas, text, fileID string, on 
 			return s.wrapUp(ctx, req, why, said, changes, tools, on)
 		}
 		req.Messages = append(req.Messages, llm.Message{Role: llm.RoleAssistant, Content: resp.Text, ToolCalls: resp.ToolCalls})
-		results := llm.Message{Role: llm.RoleTool}
-		for _, call := range resp.ToolCalls {
-			if on != nil {
-				label, aim := s.doing(call)
-				on(Event{Kind: "tool", Tool: call.Name, Label: label, Aim: aim})
-			}
-			r := s.run(call)
-			results.ToolResults = append(results.ToolResults, llm.ToolResult{CallID: call.ID, Content: r.text, IsError: r.isErr})
-			tools = append(tools, used(call, r))
-			if r.change != nil {
-				changes = append(changes, *r.change)
-			}
-			changes = append(changes, r.changes...)
-			if on != nil {
-				if r.change != nil {
-					on(Event{Kind: "change", Change: r.change})
-				}
-				for i := range r.changes {
-					on(Event{Kind: "change", Change: &r.changes[i]})
-				}
-			}
-		}
+		results := s.runCalls(resp.ToolCalls, on, &changes, &tools)
 		req.Messages = append(req.Messages, results)
 		s.refresh(&req) // toolset.go: the canvas changed, and more_tools may have brought a tool
 		if why := p.round(results.ToolResults); why != "" {

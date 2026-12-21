@@ -9,6 +9,11 @@ safely, which means the rules are mechanical and the tooling enforces them.
 make check     # gofmt, go vet, repo lint, tests
 ```
 
+The first build compiles Tailscale, about half of everything Sameway is
+built from. `make build-small` leaves it out (the `notailscale` build tag):
+a third smaller, built much sooner, and the same program except that it
+cannot open on your other devices over a tailnet. Releases are built with it in.
+
 If you changed a component template or manifest, also run `make golden` and
 commit the regenerated example files. If you have Node available, run
 `make a11y`; CI runs it regardless.

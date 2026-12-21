@@ -1,8 +1,5 @@
-// Package tailnet puts the workspace on the person's own Tailscale
-// network, so a phone or another computer signed in to the same tailnet
-// opens it from anywhere: no port forwarding, nothing public. The node
-// runs inside this program (tsnet); nothing else needs installing on the
-// machine that serves. Who gets in is decided by the workspace; see Admit.
+//go:build !notailscale
+
 package tailnet
 
 import (
@@ -19,21 +16,6 @@ import (
 	"tailscale.com/envknob"
 	"tailscale.com/tsnet"
 )
-
-// Config is the tailnet section of workspace.yaml.
-type Config struct {
-	// Name is the machine name on the tailnet, which becomes the address:
-	// name: home is https://home.<tailnet>.ts.net. Empty means off.
-	Name string `yaml:"name"`
-	// Peers are the other computers hosting this same workspace, by their
-	// machine name on the tailnet, comma separated: this copy keeps in
-	// step with each. See internal/sync.
-	Peers string `yaml:"peers"`
-	// AuthKeyEnv names the environment variable holding a Tailscale auth
-	// key, for a machine nobody signs in on. Without one, the first start
-	// prints a link to sign in once; the node remembers it after that.
-	AuthKeyEnv string `yaml:"auth_key_env"`
-}
 
 // Start joins the tailnet in the background and serves h there, on HTTPS
 // once the tailnet has certificates turned on and on plain HTTP for
