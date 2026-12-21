@@ -1,0 +1,60 @@
+name: android
+
+# Sameway as an Android app (android/README.md), built on each change to
+# main that could change it and whenever asked, and kept as a download on
+# the run. Not on every pull request: it compiles Sameway twice more, for
+# phones and for the emulator.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "cmd/**"
+      - "internal/**"
+      - "design/**"
+      - "examples/workspaces/starter/**"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - "cmd/sameway/android.go"
+      - "internal/resolve/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: build the Android app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      # The runner has the Android SDK; this makes sure of the platform
+      # and tools the app is built with.
+      - name: Android platform 35
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Build
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug -PsamewayVersion=dev-${GITHUB_SHA::7}
+      - name: Name it
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Sameway-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sameway-android
+          path: Sameway-Android.apk
+          if-no-files-found: error

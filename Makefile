@@ -12,7 +12,7 @@ VERSION := dev
 endif
 LDFLAGS := -X github.com/tristanlawrenceguy/sameway/internal/update.Version=$(VERSION)
 
-.PHONY: build build-small check test lint tokens golden a11y pages run clean
+.PHONY: build build-small android check test lint tokens golden a11y pages run clean
 
 # What the debt list is held against: it only goes down from here.
 BASE ?= origin/main
@@ -25,6 +25,11 @@ build:
 # open on your other devices over a tailnet, and says so if asked to.
 build-small:
 	go build -tags notailscale -ldflags "$(LDFLAGS)" -o bin/$(BIN) ./cmd/sameway
+
+# Sameway as an Android app (android/README.md): needs the Android SDK
+# (ANDROID_HOME) and a JDK as well as Go.
+android:
+	cd android && ./gradlew assembleDebug -PsamewayVersion=$(VERSION)
 
 check: lint test
 

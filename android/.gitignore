@@ -1,0 +1,7 @@
+# What a build makes
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab

@@ -145,6 +145,12 @@ activity log. The computer running sameway has to be on. To stop, ask the
 assistant to take it off your phone. It is the `tailnet:` section of
 `workspace.yaml`, if you would rather set it there.
 
+**Or on the phone itself, with no computer.** There is an Android app that
+runs Sameway on the phone ([android/](android/README.md)); with a key from
+Anthropic or OpenRouter the assistant thinks at the service, so the phone
+does little. It is new: built by this repository's **android** workflow,
+and not yet run on a phone.
+
 ## Publishing
 
 Ask the assistant: *"publish my Recipes tab"*, or *"publish my notes"*. It asks

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sameway</string>
+    <string name="starting">Starting Sameway…</string>
+    <string name="first_start">Making your workspace. This takes a moment the first time.</string>
+    <string name="failed">Sameway could not start.</string>
+    <string name="try_again">Try again</string>
+    <string name="running_title">Sameway is running</string>
+    <string name="running_text">Reminders ring and your things stay in step. Tap to open.</string>
+    <string name="channel_name">Sameway running</string>
+    <string name="channel_about">Says that Sameway is running on this device.</string>
+    <string name="stop">Stop Sameway</string>
+</resources>
