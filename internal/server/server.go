@@ -97,7 +97,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request, title string, body
 		Lang:       s.app.Workspace.Config.UI.Language,
 		Text:       s.app.Workspace.Config.UI.Text,
 		Spacing:    s.app.Workspace.Config.UI.Spacing,
-		Body:       body,
+		Body:       s.here(r, body), // workspaces_phone.go: on a phone, the program's own pages say this phone
 		JSONURL:    opts.JSONURL,
 		Focus:      opts.Focus,
 		FocusLabel: opts.FocusLabel,

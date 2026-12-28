@@ -93,6 +93,10 @@ func (s *Server) showWorkspaces(w http.ResponseWriter, r *http.Request, problem 
 		tellJSON(w, outcome{Failed: true, Title: stdcmp.Or(not, "Not done"), Text: problem}, "/workspaces")
 		return
 	}
+	if s.app.Phone() {
+		s.showWorkspacesOnPhone(w, r, problem) // workspaces_phone.go
+		return
+	}
 	cur := s.app.Workspace
 	var b strings.Builder
 	if problem != "" {

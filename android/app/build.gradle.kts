@@ -26,9 +26,29 @@ android {
         }
     }
 
+    // A release is signed with the one key kept for it, so each version
+    // installs over the last: where it is and its passwords come from the
+    // environment (the release workflow sets them from the repository's
+    // secrets), never from a file here. Without them a release is not
+    // signed, and Android will not install it; a debug build always is.
+    val keystore: String? = System.getenv("SAMEWAY_KEYSTORE")
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("SAMEWAY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SAMEWAY_KEY_ALIAS")
+                keyPassword = System.getenv("SAMEWAY_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

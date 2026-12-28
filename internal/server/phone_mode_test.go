@@ -45,7 +45,34 @@ func TestOnAPhoneOnlyWhatAPhoneCanDoIsOffered(t *testing.T) {
 		}
 	}
 
+	// One workspace, kept in the app: no folders, no others to start, no
+	// phone to pair. The pages where a service is connected say this phone.
+	ws := get(t, h, "/workspaces").Body.String()
+	for _, want := range []string{"Kept in the Sameway app on this phone", "take a copy out first"} {
+		if !strings.Contains(ws, want) {
+			t.Errorf("Workspaces on a phone should say %q", want)
+		}
+	}
+	for _, not := range []string{"this computer", "Other workspaces", "Create a workspace", "/workspaces/delete", "Open on your phone"} {
+		if strings.Contains(ws, not) {
+			t.Errorf("Workspaces on a phone should not say %q", not)
+		}
+	}
+	for _, path := range []string{"/calls", "/payments"} {
+		if page := get(t, h, path).Body.String(); strings.Contains(page, "this computer") || !strings.Contains(page, "this phone") {
+			t.Errorf("%s on a phone should say this phone, not this computer", path)
+		}
+	}
+	// What a person wrote is theirs: a note about this computer says so.
+	a.Store.Create("note", map[string]any{"title": "Back up this computer"})
+	if list := get(t, h, "/t/note").Body.String(); !strings.Contains(list, "Back up this computer") {
+		t.Error("a record's own words are never reworded")
+	}
+
 	_, desk := newApp(t)
+	if there := get(t, desk, "/workspaces").Body.String(); !strings.Contains(there, "Other workspaces") {
+		t.Error("Workspaces on a computer should still list the others")
+	}
 	there := get(t, desk, "/help").Body.String()
 	for _, want := range []string{"What this computer can do", "bookmarks bar", "Sameway as an app"} {
 		if !strings.Contains(there, want) {
