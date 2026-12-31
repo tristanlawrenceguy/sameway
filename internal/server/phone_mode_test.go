@@ -89,6 +89,7 @@ func TestOnAPhoneTheAssistantKnowsWhereItIs(t *testing.T) {
 	a, h := newAppWith(t, app.Options{Phone: true})
 	model := &scripted{steps: []*llm.Response{
 		toolCall("set_setting", map[string]any{"key": "tailnet.name", "value": "home"}),
+		toolCall("set_setting", map[string]any{"key": "publish.tabs", "value": "Home"}),
 		{Text: "It is already on this phone."},
 	}}
 	a.Chat.Provider, a.Chat.ProviderErr = model, nil
@@ -103,6 +104,24 @@ func TestOnAPhoneTheAssistantKnowsWhereItIs(t *testing.T) {
 	if len(last.ToolResults) != 1 || !last.ToolResults[0].IsError || !strings.Contains(last.ToolResults[0].Content, "already on the person's phone") {
 		t.Errorf("the setting should be refused with why: %+v", last.ToolResults)
 	}
+	// Publishing goes through Tailscale too, so it is refused the same way,
+	// and the tools that need a computer are not given at all.
+	if len(model.seen) < 3 {
+		t.Fatalf("the model should hear the second refusal: %d requests", len(model.seen))
+	}
+	second := model.seen[2].Messages[len(model.seen[2].Messages)-1]
+	if len(second.ToolResults) != 1 || !second.ToolResults[0].IsError || !strings.Contains(second.ToolResults[0].Content, "nothing can be published from here") {
+		t.Errorf("publishing should be refused with why: %+v", second.ToolResults)
+	}
+	for _, tool := range a.Chat.Tools() {
+		switch tool.Name {
+		case "write_down", "add_workspace", "open_workspace", "restore_workspace", "find_on_computer":
+			t.Errorf("%s needs a computer, and should not be given on a phone", tool.Name)
+		}
+	}
+	if got := a.Workspace.Get("publish.tabs"); got != "" {
+		t.Errorf("publish.tabs should be unset, got %q", got)
+	}
 	if got := a.Workspace.Get("tailnet.name"); got != "" {
 		t.Errorf("tailnet.name should be unset, got %q", got)
 	}
@@ -116,5 +135,12 @@ func TestOnAPhoneTheAssistantKnowsWhereItIs(t *testing.T) {
 	postForm(t, desk, "/chat", url.Values{"message": {"hello"}, "from": {"/"}})
 	if len(there.seen) == 0 || strings.Contains(there.seen[0].System, "running on the person's phone") {
 		t.Error("on a computer the assistant is not told it is on a phone")
+	}
+	given := map[string]bool{}
+	for _, tool := range b.Chat.Tools() {
+		given[tool.Name] = true
+	}
+	if !given["find_on_computer"] || !given["open_workspace"] {
+		t.Error("on a computer the assistant keeps the tools that need one")
 	}
 }

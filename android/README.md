@@ -69,9 +69,15 @@ is true there:
 - **The pages where a service is connected** (Calls, Payments, Telegram,
   Mail, Calendars, Bring your things, Templates) say this phone.
 
+- **The assistant is not given what needs a computer**: writing a
+  recording down, finding a file in the person's folders, making or
+  opening another workspace. Publishing to the internet and answering
+  the Wi-Fi are refused with why, as Tailscale is, and a question it
+  puts about a setting says this phone.
+
 What a person wrote is never reworded: a note called "Back up this
-computer" says so. A few messages after an action, and what the
-assistant is told by its tools, still say this computer.
+computer" says so. A few messages after an action still say this
+computer.
 
 The workspace lives in the app's own storage, so removing the app removes
 it. To keep a copy, use **Workspaces** in Sameway as on any computer.

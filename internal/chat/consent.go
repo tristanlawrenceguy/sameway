@@ -159,7 +159,7 @@ func (s *Service) askSetting(a toolArgs, _ llm.ToolCall) (toolResult, bool) {
 	if !ok || ((key == "tailnet.name" || key == "tailnet.peers" || strings.HasPrefix(key, "publish.")) && (strings.TrimSpace(value) == "" || value == "off")) {
 		return toolResult{}, false
 	}
-	q := put(s.setting(key), strings.TrimSpace(value), s)
+	q := s.hereQuestion(put(s.setting(key), strings.TrimSpace(value), s)) // phone.go
 	return s.ask(q, map[string]any{"tool": "set_setting", "key": key, "value": value}), true
 }
 
