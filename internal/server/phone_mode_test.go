@@ -45,7 +45,34 @@ func TestOnAPhoneOnlyWhatAPhoneCanDoIsOffered(t *testing.T) {
 		}
 	}
 
+	// One workspace, kept in the app: no folders, no others to start, no
+	// phone to pair. The pages where a service is connected say this phone.
+	ws := get(t, h, "/workspaces").Body.String()
+	for _, want := range []string{"Kept in the Sameway app on this phone", "take a copy out first"} {
+		if !strings.Contains(ws, want) {
+			t.Errorf("Workspaces on a phone should say %q", want)
+		}
+	}
+	for _, not := range []string{"this computer", "Other workspaces", "Create a workspace", "/workspaces/delete", "Open on your phone"} {
+		if strings.Contains(ws, not) {
+			t.Errorf("Workspaces on a phone should not say %q", not)
+		}
+	}
+	for _, path := range []string{"/calls", "/payments"} {
+		if page := get(t, h, path).Body.String(); strings.Contains(page, "this computer") || !strings.Contains(page, "this phone") {
+			t.Errorf("%s on a phone should say this phone, not this computer", path)
+		}
+	}
+	// What a person wrote is theirs: a note about this computer says so.
+	a.Store.Create("note", map[string]any{"title": "Back up this computer"})
+	if list := get(t, h, "/t/note").Body.String(); !strings.Contains(list, "Back up this computer") {
+		t.Error("a record's own words are never reworded")
+	}
+
 	_, desk := newApp(t)
+	if there := get(t, desk, "/workspaces").Body.String(); !strings.Contains(there, "Other workspaces") {
+		t.Error("Workspaces on a computer should still list the others")
+	}
 	there := get(t, desk, "/help").Body.String()
 	for _, want := range []string{"What this computer can do", "bookmarks bar", "Sameway as an app"} {
 		if !strings.Contains(there, want) {
@@ -62,6 +89,7 @@ func TestOnAPhoneTheAssistantKnowsWhereItIs(t *testing.T) {
 	a, h := newAppWith(t, app.Options{Phone: true})
 	model := &scripted{steps: []*llm.Response{
 		toolCall("set_setting", map[string]any{"key": "tailnet.name", "value": "home"}),
+		toolCall("set_setting", map[string]any{"key": "publish.tabs", "value": "Home"}),
 		{Text: "It is already on this phone."},
 	}}
 	a.Chat.Provider, a.Chat.ProviderErr = model, nil
@@ -76,6 +104,24 @@ func TestOnAPhoneTheAssistantKnowsWhereItIs(t *testing.T) {
 	if len(last.ToolResults) != 1 || !last.ToolResults[0].IsError || !strings.Contains(last.ToolResults[0].Content, "already on the person's phone") {
 		t.Errorf("the setting should be refused with why: %+v", last.ToolResults)
 	}
+	// Publishing goes through Tailscale too, so it is refused the same way,
+	// and the tools that need a computer are not given at all.
+	if len(model.seen) < 3 {
+		t.Fatalf("the model should hear the second refusal: %d requests", len(model.seen))
+	}
+	second := model.seen[2].Messages[len(model.seen[2].Messages)-1]
+	if len(second.ToolResults) != 1 || !second.ToolResults[0].IsError || !strings.Contains(second.ToolResults[0].Content, "nothing can be published from here") {
+		t.Errorf("publishing should be refused with why: %+v", second.ToolResults)
+	}
+	for _, tool := range a.Chat.Tools() {
+		switch tool.Name {
+		case "write_down", "add_workspace", "open_workspace", "restore_workspace", "find_on_computer":
+			t.Errorf("%s needs a computer, and should not be given on a phone", tool.Name)
+		}
+	}
+	if got := a.Workspace.Get("publish.tabs"); got != "" {
+		t.Errorf("publish.tabs should be unset, got %q", got)
+	}
 	if got := a.Workspace.Get("tailnet.name"); got != "" {
 		t.Errorf("tailnet.name should be unset, got %q", got)
 	}
@@ -89,5 +135,12 @@ func TestOnAPhoneTheAssistantKnowsWhereItIs(t *testing.T) {
 	postForm(t, desk, "/chat", url.Values{"message": {"hello"}, "from": {"/"}})
 	if len(there.seen) == 0 || strings.Contains(there.seen[0].System, "running on the person's phone") {
 		t.Error("on a computer the assistant is not told it is on a phone")
+	}
+	given := map[string]bool{}
+	for _, tool := range b.Chat.Tools() {
+		given[tool.Name] = true
+	}
+	if !given["find_on_computer"] || !given["open_workspace"] {
+		t.Error("on a computer the assistant keeps the tools that need one")
 	}
 }

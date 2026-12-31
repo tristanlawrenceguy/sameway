@@ -50,7 +50,9 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Build
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug -PsamewayVersion=dev-${GITHUB_SHA::7}
+        # lintVitalRelease is the check a release build makes before it is
+        # packed: run here, so a release is not the first to meet it.
+        run: ./gradlew --no-daemon assembleDebug lintVitalRelease -PsamewayVersion=dev-${GITHUB_SHA::7}
       - name: Name it
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Sameway-Android.apk
       - uses: actions/upload-artifact@v4

@@ -16,6 +16,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # Whether the key an Android release is signed with has been given.
+      ANDROID_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -86,6 +89,37 @@ jobs:
           done
           sha256sum Sameway-* >> checksums.txt
           ls -la
+      # Sameway for Android (android/README.md), signed with the key kept in
+      # the repository's secrets so each version installs over the last.
+      # Without the key there is no Android download: one signed with a key
+      # made for this run could not be updated, only removed.
+      - uses: actions/setup-java@v5
+        if: env.ANDROID_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      # If it cannot be built, the release of everything else still goes
+      # out: the step says what went wrong and the release has no Android
+      # download.
+      - name: Android app
+        if: env.ANDROID_KEY == 'true'
+        continue-on-error: true
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SAMEWAY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SAMEWAY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SAMEWAY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          export SAMEWAY_KEYSTORE="$RUNNER_TEMP/sameway.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$SAMEWAY_KEYSTORE"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          # A number that only goes up, which Android needs to take one
+          # version over another: the minutes since 1970.
+          (cd android && ./gradlew --no-daemon assembleRelease -PsamewayVersion="$version" -PsamewayVersionCode="$(( $(date +%s) / 60 ))")
+          rm -f "$SAMEWAY_KEYSTORE"
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Sameway-Android.apk
+          (cd dist && sha256sum Sameway-Android.apk >> checksums.txt)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

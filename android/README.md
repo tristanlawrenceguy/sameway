@@ -13,8 +13,9 @@ Each change to `main` builds the app in GitHub (the **android** workflow).
 Open the newest run under **Actions**, download **sameway-android**, and
 open `Sameway-Android.apk` on the phone. Android asks once to allow
 installing from that source. This build is signed with a key made for
-that run, so a later one installs beside it only after removing the
-first; a release needs a key of its own (see below).
+that run, so a later one installs only after removing the first. A
+release is signed with one key and installs over the last (see
+**A release**).
 
 ## Build it yourself
 
@@ -38,7 +39,7 @@ not built.
 |---|---|
 | `Engine.java` | Starts Sameway (`libsameway.so`, a program packed where Android lets an app run one), making the workspace the first time in the app's own files, and gives it what it reads from where it runs: its folders, the time zone, this network's DNS servers and the certificates Android trusts |
 | `EngineService.java` | Keeps it running while the window is away, so reminders ring and email and calendars stay in step, with the notice Android requires: tap it to open Sameway, or press **Stop Sameway** |
-| `MainActivity.java` | The window: says "Starting Sameway…" in words a screen reader says too, then shows the pages. Text follows the size chosen for the phone, light or dark follows the phone, a link elsewhere opens in the browser, and choosing a file opens the phone's own chooser |
+| `MainActivity.java` | The window: says "Starting Sameway…" in words a screen reader says too, then shows the pages. Text follows the size chosen for the phone, light or dark follows the phone, a link elsewhere opens in the browser, choosing a file opens the phone's own chooser, and a page of Sameway's that records or takes a picture is given the microphone or camera once the person allows it |
 | `cmd/sameway/android.go`, `internal/resolve` | Go does not find Android's DNS servers on its own; the app passes them in and names are looked up there |
 
 ## What is different on a phone
@@ -62,23 +63,61 @@ is true there:
 - **It does not look for a release of itself.** A new version is a new
   version of the app.
 
-Only what the program itself says on Help and on the model card is
-reworded. Other pages written for a computer (Workspaces, with its
-folders and cloud folder; printers and devices at home) still say this
-computer, and work as far as a phone lets them.
+- **Workspaces is one workspace**, kept in the app: no folders, no
+  others to start, nothing to open at sign-in, no cloud folder and no
+  phone to pair. It says to take a copy out before removing the app.
+- **The pages where a service is connected** (Calls, Payments, Telegram,
+  Mail, Calendars, Bring your things, Templates) say this phone.
+
+- **The assistant is not given what needs a computer**: writing a
+  recording down, finding a file in the person's folders, making or
+  opening another workspace. Publishing to the internet and answering
+  the Wi-Fi are refused with why, as Tailscale is, and a question it
+  puts about a setting says this phone.
+
+What a person wrote is never reworded: a note called "Back up this
+computer" says so. A few messages after an action still say this
+computer.
 
 The workspace lives in the app's own storage, so removing the app removes
 it. To keep a copy, use **Workspaces** in Sameway as on any computer.
+
+## A release
+
+Pushing a version tag builds `Sameway-Android.apk` with the other
+downloads (`.github/workflows/release.yml`) once the repository has the
+key it is signed with, as four secrets. Make the key once, and keep the
+file and its password somewhere safe: without them no later version can
+install over an earlier one.
+
+```bash
+keytool -genkeypair -keystore sameway.keystore -alias sameway -keyalg RSA -keysize 4096 -validity 10000
+```
+
+```bash
+base64 -w0 sameway.keystore
+```
+
+| Secret | What it is |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the second command's output |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore's password |
+| `ANDROID_KEY_ALIAS` | `sameway` |
+| `ANDROID_KEY_PASSWORD` | the key's password (the same, unless you gave another) |
+
+Until they are set, a release has no Android download: one signed with
+a key made for that run could not be updated, only removed.
 
 ## Not done yet
 
 - **Not run on a phone or an emulator.** The app builds (a 16 MB
   download, 46 MB installed) and holds Sameway for arm64, but nobody
   has opened it on a device yet.
-- **No release key.** A release for people needs one signing key kept as
-  a repository secret, so each version installs over the last.
-- **The microphone and camera are not passed to the pages**, so recording
-  in the app waits; adding a recording as a file works.
+- **No release key yet.** The release workflow signs with one once its
+  four secrets are set (above); nobody has made it.
+- **Recording in the app is not tried.** Sameway's own pages may now ask
+  for the microphone and the camera, and Android asks the person the
+  first time, but it has not been used on a device.
 - **Speech-to-text on the device and Ollama** are not offered: both are
   local compute, which this app leaves to a computer.
 - **A file to download opens in the phone's browser**, which keeps it

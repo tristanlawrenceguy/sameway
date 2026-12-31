@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -25,6 +26,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The window: Sameway's own pages, as a browser shows them, once the
  * program answers. Until then it says what it is doing in words a screen
@@ -34,6 +38,7 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
     private static final int ASK_NOTICES = 2;
+    private static final int ASK_MEDIA = 3;
 
     private WebView web;
     private LinearLayout waiting;
@@ -41,6 +46,7 @@ public final class MainActivity extends Activity {
     private TextView detail;
     private Button again;
     private ValueCallback<Uri[]> picked;
+    private PermissionRequest asked; // a page waiting to hear whether it may record
     private boolean shown;
 
     @Override
@@ -155,6 +161,8 @@ public final class MainActivity extends Activity {
         s.setSupportZoom(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
+        // A reminder rings and a recording plays when Sameway says, not only on a tap.
+        s.setMediaPlaybackRequiresUserGesture(false);
         // The size of text the person chose for their phone is the pages' too.
         s.setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale));
         w.setWebViewClient(new WebViewClient() {
@@ -169,6 +177,18 @@ public final class MainActivity extends Activity {
             }
         });
         w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> record(request));
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (asked == request) {
+                    asked = null;
+                }
+            }
+
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (picked != null) {
@@ -188,6 +208,65 @@ public final class MainActivity extends Activity {
         // browser's to download: it knows where the person keeps files.
         w.setDownloadListener((url, agent, disposition, type, length) -> outside(Uri.parse(url)));
         return w;
+    }
+
+    /**
+     * A page asks for the microphone or the camera, to record or to take a
+     * picture. Only Sameway's own pages may, and Android asks the person
+     * the first time; the page is told their answer.
+     */
+    private void record(PermissionRequest request) {
+        Uri from = request.getOrigin();
+        if (!"127.0.0.1".equals(from.getHost()) || from.getPort() != Engine.PORT) {
+            request.deny();
+            return;
+        }
+        List<String> need = new ArrayList<>();
+        for (String r : request.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                need.add(Manifest.permission.RECORD_AUDIO);
+            } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                need.add(Manifest.permission.CAMERA);
+            } else {
+                request.deny(); // nothing else is Sameway's to ask for
+                return;
+            }
+        }
+        List<String> ask = new ArrayList<>();
+        for (String p : need) {
+            if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) {
+                ask.add(p);
+            }
+        }
+        if (ask.isEmpty()) {
+            request.grant(request.getResources());
+            return;
+        }
+        if (asked != null) {
+            asked.deny();
+        }
+        asked = request;
+        requestPermissions(ask.toArray(new String[0]), ASK_MEDIA);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != ASK_MEDIA || asked == null) {
+            return;
+        }
+        PermissionRequest page = asked;
+        asked = null;
+        for (int r : results) {
+            if (r != PackageManager.PERMISSION_GRANTED) {
+                page.deny();
+                return;
+            }
+        }
+        if (results.length == 0) {
+            page.deny(); // the question was dismissed
+            return;
+        }
+        page.grant(page.getResources());
     }
 
     private void outside(Uri u) {
